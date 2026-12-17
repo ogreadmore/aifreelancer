@@ -95,6 +95,9 @@ body.playing #gl{cursor:none}
 .secsel span{font-weight:600;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-right:6px;color:var(--paper)}
 .secsel button{font-family:var(--display);font-size:15px;min-width:38px;padding:7px 8px 6px;border:0;background:var(--paper);color:var(--ink);cursor:pointer}
 .secsel button:hover{background:var(--yellow)}
+.secsel button.on{background:var(--red);color:var(--paper)}
+#diffsel button{font-size:13px;padding:7px 10px 6px}
+#secsel{margin-top:6px}
 .secsel button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .secsel button:disabled{background:#333336;color:#77777a;cursor:default}
 .hi{margin-top:10px;font-weight:600;letter-spacing:.2em;font-size:13px;text-transform:uppercase;background:var(--ink);padding:6px 10px}
@@ -113,7 +116,7 @@ body.playing #gl{cursor:none}
 
 <div id="hud" hidden>
   <div class="c tl"><div class="lbl">Счёт · Score</div><div id="score">0000000</div><div id="mult"></div></div>
-  <div class="c tr"><div id="secname"></div><div class="prog"><i id="prog"></i></div></div>
+  <div class="c tr"><div id="secname"></div><div class="prog"><i id="prog"></i></div><div class="lbl" id="diffname"></div></div>
   <div class="c bl"><div id="weapon"></div><div class="lbl">Щит · Shield</div><div class="bar" id="shieldbar"><i id="shield"></i></div></div>
   <div class="c br"><div class="icons" id="bombs"></div><div class="icons" id="lives"></div></div>
   <div id="bossbar" hidden><div class="lbl" id="bossname"></div><div class="bar"><i id="bosshp"></i></div></div>
@@ -129,6 +132,7 @@ body.playing #gl{cursor:none}
     <div class="t2 ttl">НАД СОЛНЦЕМ</div>
     <div class="t3">VICTORY OVER THE SUN</div>
     <div class="row"><button class="go" id="start" type="button">Begin flight</button></div>
+    <div class="secsel" id="diffsel"></div>
     <div class="secsel" id="secsel"></div>
     <div class="keys">
       <b>Fly</b><span>Mouse, or WASD / arrow keys</span>
@@ -138,7 +142,7 @@ body.playing #gl{cursor:none}
       <b>Speed</b><span>Shift to boost, Z to brake</span>
       <b>Guns</b><span>R or mouse wheel switches the guns you have picked up</span>
       <b>Pad</b><span>Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · I flips up/down</span>
-      <b>Other</b><span>P pause · M mute · F fullscreen</span>
+      <b>Other</b><span>P pause · M mute · F fullscreen · left / right here picks difficulty</span>
     </div>
     <div class="hi" id="hi"></div>
   </div>
@@ -268,6 +272,21 @@ let enemies = [], bullets = [], ebullets = [], pickups = [], parts = [], rings =
 try { state.hi = +(localStorage.getItem('redwedge.hi') || 0) || 0; } catch (e) {}
 state.reach = 0; try { const r = localStorage.getItem('redwedge.reach'); state.reach = r == null ? (state.hi > 0 ? 2 : 0) : Math.max(0, Math.min(6, +r || 0)); } catch (e) {}   // someone with a best score from the three-sector version may start at the first new sector
 const sec = () => SECTORS[state.sector];
+/* difficulty: dmg = damage you take, fire = enemy reload time, bspd = enemy shot speed, hp = toughness of bosses and big enemies, gap = time between waves */
+const DIFFS = {
+  etude: { ru: 'Этюд', en: 'easy', dmg: 0.6, fire: 1.4, bspd: 0.85, hp: 0.8, lives: 4, gap: 1.18, score: 0.75 },
+  comp: { ru: 'Композиция', en: 'medium', dmg: 1, fire: 1, bspd: 1, hp: 1, lives: 3, gap: 1, score: 1 },
+  udarnik: { ru: 'Ударник', en: 'hard', dmg: 1.35, fire: 0.72, bspd: 1.15, hp: 1.3, lives: 2, gap: 0.84, score: 1.5 },
+  zaum: { ru: 'Заумь', en: 'crazy', dmg: 1.8, fire: 0.5, bspd: 1.3, hp: 1.6, lives: 1, gap: 0.68, score: 2.5 }
+}, DORDER = ['etude', 'comp', 'udarnik', 'zaum'];
+state.diff = 'comp'; try { const d = localStorage.getItem('redwedge.diff'); if (DIFFS[d]) state.diff = d; } catch (e) {}
+const diff = () => DIFFS[state.diff] || DIFFS.comp;
+function setDiff(k) { if (!DIFFS[k] || state.mode !== 'title') return; state.diff = k; try { localStorage.setItem('redwedge.diff', k); } catch (e) {} renderDiff(); }
+function cycleDiff(d) { setDiff(DORDER[clamp(DORDER.indexOf(state.diff) + d, 0, 3)]); }
+function renderDiff() {
+  const el = $('diffsel'); el.innerHTML = ''; const lab = document.createElement('span'); lab.textContent = 'Difficulty'; el.appendChild(lab);
+  for (const k of DORDER) { const b = document.createElement('button'); b.type = 'button'; b.textContent = DIFFS[k].ru + ' · ' + DIFFS[k].en; if (k === state.diff) { b.className = 'on'; b.setAttribute('aria-pressed', 'true'); } b.addEventListener('click', () => setDiff(k)); el.appendChild(b); }
+}
 function after(d, fn) { state.timers.push({ t: state.time + d, fn }); }
 
 /* ================= audio ================= */
@@ -335,7 +354,7 @@ const AU = (() => {
     while (nextT < ac.currentTime + 0.16) { playStep(step, nextT, spb); step = (step + 1) % 64; nextT += spb; }
   }
   const SFX = {
-    ray(t) { osc('sawtooth', 300 + rand(-12, 12), t, 0.08, 0.028, sfxG, 240); },
+    ray(t) { osc('sawtooth', 300 + rand(-12, 12), t, 0.09, 0.05, sfxG, 230); osc('square', 1200 + rand(-60, 60), t, 0.05, 0.02, sfxG, 700); osc('sine', 75, t, 0.09, 0.09, sfxG, 60); },
     shoot(t, v) { osc('square', 920 + rand(-40, 40), t, 0.06, 0.035, sfxG, 260); },
     hit(t) { nz(t, 0.035, 0.16, 'bandpass', 3200, 1.5, sfxG); },
     boom(t, v) { nz(t, 0.45 * v, 0.5 * Math.min(1.4, v), 'lowpass', 1100, 0.7, sfxG, 70); osc('sine', 110, t, 0.3 * v, 0.5, sfxG, 32); },
@@ -668,7 +687,7 @@ const DEF = {
   disc: { hp: 1, r: 1.9, score: 100, spin: 2.2, sc: 1.3 }, dart: { hp: 1, r: 1.4, score: 150, sc: 1.15 }, cross: { hp: 7, r: 2.7, score: 400, spin: 1.2, sc: 1.3 },
   square: { hp: 16, r: 3.2, score: 900, sc: 1.25 }, mine: { hp: 2, r: 1.6, score: 60, spin: 1, sc: 1.25 }, turret: { hp: 5, r: 2, score: 300, sc: 1.25 }
 };
-function addEnemy(e) { e.t = 0; e.alive = true; if (e.hittable === undefined) e.hittable = true; e.flash = 0; e.max = e.hp; e.pv = e.mesh.position.clone(); e.vel = new T.Vector3(); enemies.push(e); return e; }
+function addEnemy(e) { e.t = 0; e.alive = true; if (e.hittable === undefined) e.hittable = true; e.flash = 0; if (e.hp >= 4 && !e.noScale) e.hp = Math.round(e.hp * diff().hp); e.max = e.hp; e.pv = e.mesh.position.clone(); e.vel = new T.Vector3(); enemies.push(e); return e; }
 function spawn(kind, x, y, z, beh, o) {
   const d = DEF[kind], mesh = BUILD[kind](); mesh.position.set(x, y, z); mesh.scale.setScalar(d.sc || 1); scene.add(mesh);
   const e = addEnemy(Object.assign({ kind, mesh, hp: d.hp, r: d.r, score: d.score, spin: d.spin || 0, beh, fireT: rand(0.6, 1.6), contact: 20 }, o));
@@ -678,7 +697,7 @@ function spawn(kind, x, y, z, beh, o) {
 const tmpV = new T.Vector3(), tmpV2 = new T.Vector3();
 function ebullet(p, vx, vy, vz) {
   if (ebullets.length > 170) return;
-  const m = M(G.octa, flat(sec().eb), 0.5, 0.5, 0.5, p.x, p.y, p.z); scene.add(m); ebullets.push({ m, vx, vy, vz });
+  const m = M(G.octa, flat(sec().eb), 0.5, 0.5, 0.5, p.x, p.y, p.z); scene.add(m); const k = diff().bspd; ebullets.push({ m, vx: vx * k, vy: vy * k, vz: vz * k });
 }
 function shootAt(p, off = 0, speed = 58, err = 0.8) {
   const tx = player.x + rand(-err, err) + off, ty = player.y + rand(-err, err);
@@ -689,7 +708,7 @@ function ringShot(p, n, phase, rs, vz = 50) { for (let i = 0; i < n; i++) { cons
 function tryFire(e, dt, period) {
   if (player.dead > 0 || state.mode !== 'play') return;
   e.fireT -= dt; if (e.fireT > 0) return;
-  e.fireT = period * rand(0.8, 1.25) * (1.15 - state.sector * 0.065);
+  e.fireT = period * rand(0.8, 1.25) * (1.15 - state.sector * 0.065) * diff().fire;
   const p = e.mesh.position;
   if (e.kind === 'cross') fan(p, 3, 3.2); else if (e.kind === 'square') { if (Math.random() < 0.5) fan(p, 5, 2.8); else ringShot(p, 10, rand(TAU), pick([4, 7])); }
   else if (e.kind === 'sniper') aimStart(e);
@@ -759,7 +778,7 @@ function kill(e, silent) {
   if (e.mesh.parent) e.mesh.parent.remove(e.mesh);
   if (e.onDeath) e.onDeath(e);
 }
-function addScore(n) { const mult = Math.min(8, 1 + ((state.combo / 5) | 0)); state.score += n * mult; }
+function addScore(n) { const mult = Math.min(8, 1 + ((state.combo / 5) | 0)); state.score += Math.round(n * mult * diff().score); }
 
 /* ================= effects ================= */
 function boom(p, size, cols) {
@@ -885,7 +904,7 @@ function bossArchitekton() {
     m.scale.setScalar(1.25); B.tur.push(addEnemy({ kind: 'tur', mesh: m, hp: 18, r: 2.1, score: 500, lx: x, ly: y })); }
   const cm = new T.Group(); cm.add(M(G.box, flat(C.black), 4.8, 4.8, 0.5)); const eye = M(G.cyl, flat(C.red), 1.7, 0.3, 1.7, 0, 0, 0.4); eye.rotation.x = Math.PI / 2; cm.add(eye); cm.visible = false; scene.add(cm);
   B.core = addEnemy({ kind: 'core', mesh: cm, hp: 210, r: 3.1, score: 0, hittable: false, contact: 0, onDeath: () => bossEnd(B, g.position) });
-  const total = 4 * 18 + 210;
+  const total = B.tur.reduce((a, t) => a + t.max, 0) + B.core.max;
   B.frac = () => (B.tur.reduce((a, t) => a + (t.alive ? t.hp : 0), 0) + Math.max(0, B.core.hp)) / total;
   B.cleanup = () => scene.remove(g);
   B.update = dt => {
@@ -921,7 +940,7 @@ function buildTower() {
 }
 function bossTower() {
   const tower = buildTower(); addWorld(tower, -SPAWN - 30, 1e9);
-  const inner = tower.userData.inner, HP = [170, 170, 210], total = 550;
+  const inner = tower.userData.inner, HP = [170, 170, 210].map(h => Math.round(h * diff().hp)), total = HP[0] + HP[1] + HP[2];
   const B = { g: tower, t: 0, stage: -1, cur: null, ft: 1, bt: 4, st: 0, n: 0, phi: 0, wait: 1.5, done: 0 };
   B.frac = () => { let s = 0; for (let i = 0; i < 3; i++) s += i < B.done ? 0 : i === B.stage && B.cur ? Math.max(0, B.cur.hp) : HP[i]; return s / total; };
   B.cleanup = () => {};
@@ -932,7 +951,7 @@ function bossTower() {
     else if (i === 1) { const c = M(G.cone4, vol(C.red), 3.4, 5, 3.4); m.add(c); m.add(M(G.box, flat(C.cream), 5.4, 0.3, 5.4, 0, -2.6, 0)); m.add(M(G.box, flat(C.yellow), 1.2, 1.2, 0.2, 0, -0.6, 2.2)); }
     else { m.add(M(G.cyl, vol(C.yellow), 2.3, 4.4, 2.3)); m.add(M(G.cyl, vol(C.black), 2.4, 0.7, 2.4, 0, 1, 0)); m.add(M(G.cyl, vol(C.red), 2.4, 0.5, 2.4, 0, -1.2, 0)); }
     m.position.copy(tmpV); m.scale.setScalar(1.7); scene.add(m);
-    B.cur = addEnemy({ kind: 'vol', mesh: m, hp: HP[i], r: 4.4, score: 2000, contact: 30, onDeath: () => { B.cur = null; B.wait = 2.2; B.done++; state.shake = RM ? 0 : 0.6; if (B.done >= 3) { tower.getWorldPosition(tmpV); tmpV.y = 6; bossEnd(B, tmpV.clone()); } } });
+    B.cur = addEnemy({ kind: 'vol', mesh: m, hp: HP[i], noScale: true, r: 4.4, score: 2000, contact: 30, onDeath: () => { B.cur = null; B.wait = 2.2; B.done++; state.shake = RM ? 0 : 0.6; if (B.done >= 3) { tower.getWorldPosition(tmpV); tmpV.y = 6; bossEnd(B, tmpV.clone()); } } });
     B.st = 0; B.ft = 2; B.bt = 5; AU.sfx('warn');
   };
   B.update = dt => {
@@ -1188,7 +1207,7 @@ const SCRIPT = {
 };
 function buildTimeline(s) {
   const S = SCRIPT[s.id], tl = S.beats.slice(); let last = null; s.len = S.len;
-  for (let t = 4; t < S.len - 7; t += S.gap * rand(0.85, 1.15)) {
+  for (let t = 4; t < S.len - 7; t += S.gap * rand(0.85, 1.15) * diff().gap) {
     if (S.quiet.some(q => t > q[0] && t < q[1])) continue;
     const pool = t < S.len * 0.42 ? S.early : S.late; let f; do f = pick(pool); while (f === last && pool.length > 1); last = f; tl.push([t, f]);
   }
@@ -1199,7 +1218,7 @@ for (const s of SECTORS) s.len = SCRIPT[s.id].len;
 /* ================= game flow ================= */
 function clearEntities() {
   for (const e of enemies) { cleanupE(e); if (e.mesh.parent) e.mesh.parent.remove(e.mesh); }
-  rayMesh.visible = false;
+  rayMesh.visible = rayFlare.visible = false;
   for (const b of bullets) scene.remove(b.m); for (const b of ebullets) scene.remove(b.m); for (const k of pickups) scene.remove(k.m);
   for (const p of parts) scene.remove(p.m); for (const r of rings) { scene.remove(r.m); r.m.material.dispose(); } for (const h of hazards) scene.remove(h.m);
   if (state.boss && state.boss.g && state.boss.g.parent) state.boss.g.parent.remove(state.boss.g);
@@ -1211,7 +1230,7 @@ function startSector(i) {
   if (i > state.reach) { state.reach = i; try { localStorage.setItem('redwedge.reach', String(i)); } catch (e) {} }
   if (!player.owned) grantFor(i);
   Object.assign(player, { x: 0, y: 0, ax: 0, ay: 0, shield: 100, inv: 2, roll: 0, dead: 0 });
-  const s = SECTORS[i]; $('secname').textContent = s.num + ' · ' + s.ru;
+  const s = SECTORS[i]; $('secname').textContent = s.num + ' · ' + s.ru; $('diffname').textContent = diff().ru + ' · ' + diff().en;
   banner(s.ru, s.en, 3.4); AU.song(i);
   if (i === 0) after(4, () => hint('Mouse or WASD to fly · hold click or Space to fire · Q / E to roll', 7));
   showOnly(null); $('hud').hidden = false; document.body.classList.add('playing');
@@ -1220,7 +1239,7 @@ function showOnly(id) { for (const k of ['title', 'pause', 'over', 'win']) $(k).
 function transition(fn) { const w = $('wipe'); w.className = ''; void w.offsetWidth; w.className = 'go'; setTimeout(fn, RM ? 0 : 430); }
 function startGame(i) {
   if (state.mode !== 'title') return; state.mode = 'starting'; i = typeof i === 'number' ? i : 0;
-  AU.init(); Object.assign(state, { score: 0, lives: 3, bombs: 2 }); grantFor(i);
+  AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: 2 }); grantFor(i);
   transition(() => startSector(i));
 }
 function renderSectors() {
@@ -1251,14 +1270,14 @@ function toTitle() {
   Object.assign(player, { shield: 100, dead: 0, inv: 0, power: 1 }); ship.visible = true;
   $('hud').hidden = true; $('banner').className = ''; showOnly('title'); document.body.classList.remove('playing'); showHi();
 }
-function showHi() { $('hi').textContent = state.hi ? 'Best score · ' + state.hi.toLocaleString() : ''; renderSectors(); }
+function showHi() { $('hi').textContent = state.hi ? 'Best score · ' + state.hi.toLocaleString() : ''; renderSectors(); renderDiff(); }
 function setPause(on) {
   if (state.mode !== 'play' && state.mode !== 'clear') return;
   state.paused = on; $('pause').hidden = !on; document.body.classList.toggle('playing', !on); AU.hold(on); if (on) $('resume').focus();
 }
 function hurt(d) {
   const P = player; if (state.mode !== 'play' || P.dead > 0 || P.inv > 0) return;
-  P.shield -= d; P.inv = 1.1; state.shake = RM ? 0 : 0.7; AU.sfx('hurt'); domFlash('hit'); state.combo = 0; rumble(0.7, 220);
+  P.shield -= d * diff().dmg; P.inv = 1.1; state.shake = RM ? 0 : 0.7; AU.sfx('hurt'); domFlash('hit'); state.combo = 0; rumble(0.7, 220);
   if (P.shield <= 0) {
     P.shield = 0; boom(ship.position, 3, [C.red, C.cream, C.yellow]); AU.sfx('boom', 1.5); P.dead = 1.8; P.power = 1; state.lives--; ship.visible = false;
   }
@@ -1284,6 +1303,7 @@ addEventListener('keydown', e => {
   if (c === 'KeyM') AU.toggleMute();
   if (c === 'KeyI') { pad.invert = !pad.invert; try { localStorage.setItem('redwedge.invertY', pad.invert ? '1' : '0'); } catch (err) {} hint('Controller up/down ' + (pad.invert ? 'inverted · push forward to dive' : 'normal · push forward to climb'), 3); }
   if (c === 'KeyF') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (err) {} }
+  if (state.mode === 'title' && (c === 'ArrowLeft' || c === 'ArrowRight')) { cycleDiff(c === 'ArrowRight' ? 1 : -1); return; }
   if (state.mode === 'title' && c === 'Enter') { startGame(); return; }
   if (c === 'KeyP' || c === 'Escape') { if (state.paused) setPause(false); else setPause(true); return; }
   if (state.paused) return;
@@ -1307,7 +1327,7 @@ $('start').addEventListener('click', () => startGame(0));
 addEventListener('wheel', e => { if (state.mode === 'play' && !state.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 $('resume').addEventListener('click', () => setPause(false));
 $('quit').addEventListener('click', () => { saveHi(); toTitle(); });
-$('retry').addEventListener('click', () => { if (state.mode !== 'over') return; AU.init(); Object.assign(state, { score: 0, lives: 3, bombs: 2 }); player.power = Math.max(1, state.sector >= 3 ? 2 : 1); state.mode = 'starting'; const s = state.sector; transition(() => startSector(s)); });
+$('retry').addEventListener('click', () => { if (state.mode !== 'over') return; AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: 2 }); player.power = Math.max(1, state.sector >= 3 ? 2 : 1); state.mode = 'starting'; const s = state.sector; transition(() => startSector(s)); });
 $('totitle').addEventListener('click', toTitle);
 $('again').addEventListener('click', toTitle);
 
@@ -1329,6 +1349,7 @@ function pollPad() {
   let x = dz(gp.axes[0] || 0), y = dz(gp.axes[1] || 0);
   if (std) { if (now[14]) x = -1; if (now[15]) x = 1; if (now[12]) y = -1; if (now[13]) y = 1; }
   pad.x = x; pad.y = y;
+  const sx = x > 0.6 ? 1 : x < -0.6 ? -1 : 0; if (state.mode === 'title' && sx && sx !== pad.psx) cycleDiff(sx); pad.psx = sx;   // left / right on the title screen picks the difficulty
   // standard pads: A / right trigger fire, B or X bomb, bumpers roll, Y boost, left trigger brake, Start pause.
   // other sticks and pads: button 1 (trigger) fires, 2 bombs, 3 and 4 roll, 5 boosts, 6 brakes.
   const M_ = std ? { fire: [0, 7], bomb: [1], rl: [4], rr: [5], boost: [2], brake: [6], gun: [3], start: [9] }
@@ -1355,6 +1376,7 @@ function findLock(tx, ty) {
   let best = null, bd = 1e9; const P = player;
   for (const e of enemies) {
     if (!e.alive || !e.hittable) continue; const p = e.mesh.position; if (p.z > -8 || p.z < -190) continue;
+    if (Math.abs(p.x) > LIM.x + 5 || p.y > LIM.y1 + 5 || p.y < LIM.y0 - 4) continue;   // only things in the flight corridor can be locked
     const f = -p.z / 90, lx = P.x + (tx - P.x) * f, ly = P.y + (ty - P.y) * f, d = Math.hypot(p.x - lx, p.y - ly);
     const tol = 2.0 + e.r * 0.6 + (-p.z) * 0.014; if (d < tol && d < bd) { bd = d; best = e; }
   }
@@ -1374,8 +1396,15 @@ const aimV = new T.Vector3();
 function aim() {
   const P = player; let tx = P.x + (P.ax - P.x) * 1.3, ty = P.y + (P.ay - P.y) * 1.3, tz = -90;
   const e = findLock(tx, ty); state.lock = e;
-  if (e) { const p = e.mesh.position, tt = Math.hypot(p.x - P.x, p.y - P.y, p.z) / 230; tx = p.x + e.vel.x * tt; ty = p.y + e.vel.y * tt; tz = Math.min(-6, p.z + e.vel.z * tt); }
-  return aimV.set(tx - P.x, ty - P.y, tz).normalize();
+  if (e) {
+    // lead the target, but never trust the speed of something that has only just appeared (it can jump on its first frames)
+    const p = e.mesh.position, tt = Math.hypot(p.x - P.x, p.y - P.y, p.z) / 230, ok = e.t > 0.3;
+    const vx = ok ? clamp(e.vel.x, -45, 45) : 0, vy = ok ? clamp(e.vel.y, -45, 45) : 0, vz = ok ? clamp(e.vel.z, -110, 110) : 0;
+    tx = clamp(p.x + vx * tt, -LIM.x - 5, LIM.x + 5); ty = clamp(p.y + vy * tt, LIM.y0 - 4, LIM.y1 + 5); tz = Math.min(-6, p.z + vz * tt);
+  }
+  // shots always go forward: never more than about 30 degrees off the nose
+  let ox = tx - P.x, oy = ty - P.y; const m = Math.hypot(ox, oy), lim = -tz * 0.6; if (m > lim) { ox *= lim / m; oy *= lim / m; }
+  return aimV.set(ox, oy, tz).normalize();
 }
 function bolt(geo, sx, sy, sz, ox, d, speed, dmg, extra) {
   const P = player, m = M(geo, flat(sec().shot, { fog: false }), sx, sy, sz, P.x + ox, P.y + 0.1, -7); tmpV2.copy(m.position).add(d); m.lookAt(tmpV2); scene.add(m);
@@ -1397,22 +1426,33 @@ function shoot() {
   }
   AU.sfx('shoot');
 }
-const rayMesh = M(G.box, flat(0xffffff, { fog: false }), 1, 1, 1); rayMesh.visible = false; scene.add(rayMesh);
+/* the ray: a wide pulsing beam with a white core, a flare at the nose, tracers racing down it and sparks where it lands */
+const trMat = new T.MeshBasicMaterial({ color: 0xffffff, fog: false }), trMatEarly = () => trMat;
+const rayMesh = new T.Group(); rayMesh.visible = false; scene.add(rayMesh);
+const rayOuter = M(G.box, flat(0xffffff, { fog: false }), 1, 1, 1), rayCore = M(G.box, trMatEarly(), 0.3, 1.7, 1.002), rayFlare = M(G.octa, flat(0xffffff, { fog: false }), 1, 1, 1);
+rayMesh.add(rayOuter, rayCore); rayFlare.visible = false; scene.add(rayFlare);
 function fireRay(dt) {
-  const P = player, L = P.power, d = aim(), len = 210, w = [0.4, 0.55, 0.8][L - 1] * (0.85 + Math.random() * 0.3);
-  rayMesh.material = flat(sec().shot, { fog: false }); rayMesh.visible = true;
-  rayMesh.position.set(P.x + d.x * len / 2, P.y + 0.1 + d.y * len / 2, d.z * len / 2 - 3); tmpV2.copy(rayMesh.position).add(d); rayMesh.lookAt(tmpV2); rayMesh.scale.set(w, w * 0.5, len);
-  const dps = [9, 13, 18][L - 1];
+  const P = player, L = P.power, d = aim(), s = sec(), len = 210, pulse = 0.75 + 0.25 * Math.sin(state.time * 55) + Math.random() * 0.25, w = [1.0, 1.35, 1.8][L - 1] * pulse;
+  rayOuter.material = flat(s.shot, { fog: false }); rayMesh.visible = true;
+  rayMesh.position.set(P.x + d.x * len / 2, P.y + 0.1 + d.y * len / 2, d.z * len / 2 - 3); tmpV2.copy(rayMesh.position).add(d); rayMesh.lookAt(tmpV2); rayMesh.scale.set(w, w * 0.45, len);
+  rayFlare.visible = true; rayFlare.material = rayOuter.material; rayFlare.position.set(P.x, P.y + 0.15, -3.2); rayFlare.scale.setScalar((0.7 + Math.random() * 0.9) * (0.8 + L * 0.2)); rayFlare.rotation.z += dt * 20;
+  P.trT = (P.trT || 0) - dt;
+  if (P.trT <= 0) { P.trT = 0.035; const o = (Math.random() - 0.5) * w * 0.7, m = M(G.box, trMat, 0.34, 0.34, rand(7, 12), P.x + o, P.y + 0.1 + rand(-0.15, 0.15), -6); tmpV2.copy(m.position).add(d); m.lookAt(tmpV2); scene.add(m);
+    bullets.push({ m, vx: d.x * 330, vy: d.y * 330, vz: d.z * 330, life: 0, max: 0.55, dmg: 0, fx: true }); }
+  const dps = [9, 13, 18][L - 1]; let struck = null;
   for (const e of enemies.slice()) {
     if (!e.alive || !e.hittable) continue; const p = e.mesh.position; if (p.z > -3 || p.z < -205) continue;
-    const k = p.z / d.z; if (Math.hypot(P.x + d.x * k - p.x, P.y + d.y * k - p.y) < e.r + 0.7) damage(e, dps * dt, true);
+    const k = p.z / d.z; if (Math.hypot(P.x + d.x * k - p.x, P.y + d.y * k - p.y) < e.r + 0.8) { if (!struck || p.z > struck.z) struck = p.clone(); damage(e, dps * dt, true); }
   }
-  P.rayT = (P.rayT || 0) - dt; if (P.rayT <= 0) { P.rayT = 0.09; AU.sfx('ray'); }
+  if (struck && Math.random() < dt * 28 && parts.length < 340) for (let i = 0; i < 2; i++) { const m = new T.Mesh(G.plane, i ? trMat : rayOuter.material); const q = rand(0.3, 0.7); m.scale.set(q, q, 1); m.position.copy(struck); m.position.z += 1; scene.add(m);
+    parts.push({ m, v: new T.Vector3(rand(-14, 14), rand(-14, 14), rand(4, 16)), rx: 6, ry: 6, rz: 6, life: 0, max: 0.28, sx: q, sy: q }); }
+  if (!RM) state.shake = Math.max(state.shake, 0.09 + L * 0.025);
+  P.rayT = (P.rayT || 0) - dt; if (P.rayT <= 0) { P.rayT = 0.085; AU.sfx('ray'); }
 }
 function updatePlayer(dt) {
   const P = player;
-  if (state.mode === 'over') { ship.visible = retNear.visible = retFar.visible = rayMesh.visible = false; return; }
-  if (P.dead > 0) { retNear.visible = retFar.visible = rayMesh.visible = false; P.dead -= dt; if (P.dead <= 0) { if (state.lives < 0) { gameOver(); return; } P.shield = 100; P.inv = 3; ship.visible = true; } return; }
+  if (state.mode === 'over') { ship.visible = retNear.visible = retFar.visible = rayMesh.visible = rayFlare.visible = false; return; }
+  if (P.dead > 0) { retNear.visible = retFar.visible = rayMesh.visible = rayFlare.visible = false; P.dead -= dt; if (P.dead <= 0) { if (state.lives < 0) { gameOver(); return; } P.shield = 100; P.inv = 3; ship.visible = true; } return; }
   const playing = state.mode === 'play' || state.mode === 'clear';
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
   const gx = pad.x, gy = pad.invert ? pad.y : -pad.y;
@@ -1436,7 +1476,8 @@ function updatePlayer(dt) {
   const base = sec().speed * (state.orbit ? 0.0 : 1);
   state.speed = damp(state.speed, base * (boost ? 1.7 : brake ? 0.55 : 1), 3, dt);
   flame.scale.z = (boost ? 2.6 : brake ? 0.4 : 1.1) + Math.random() * 0.5;
-  if (state.mode === 'play' && firing) { if (P.weapon === 'ray') fireRay(dt); else { rayMesh.visible = false; if (P.fireCd <= 0) shoot(); } } else rayMesh.visible = false;
+  if (state.mode === 'play' && firing && P.weapon === 'ray') fireRay(dt);
+  else { rayMesh.visible = rayFlare.visible = false; if (state.mode === 'play' && firing && P.fireCd <= 0) shoot(); }
   // reticles
   let tx = P.x + (P.ax - P.x) * 1.3, ty = P.y + (P.ay - P.y) * 1.3; const L = state.lock && state.lock.alive ? state.lock : null;
   retNear.position.set(P.x + (tx - P.x) * 0.33, P.y + (ty - P.y) * 0.33, -30); retNear.scale.setScalar(1.15);
@@ -1448,9 +1489,20 @@ function updatePlayer(dt) {
 function updateBullets(dt) {
   for (const b of bullets) {
     const p = b.m.position;
-    if (b.homing) {   // steer toward the nearest target ahead
-      let tg = null, bd = 1e9; for (const e of enemies) { if (!e.alive || !e.hittable) continue; const q = e.mesh.position; if (q.z > 4 || q.z < -210) continue; const d = p.distanceToSquared(q); if (d < bd) { bd = d; tg = e; } }
+    if (b.fx) { p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; b.life += dt; if (b.life > b.max) scene.remove(b.m); continue; }   // tracer: for show only
+    if (b.homing) {   // steer toward the nearest target that is ahead, inside the flight corridor and within about 50 degrees of the shot's heading
+      let tg = null, bd = 1e9; const sp = Math.hypot(b.vx, b.vy, b.vz) || 1;
+      for (const e of enemies) {
+        if (!e.alive || !e.hittable) continue; const q = e.mesh.position; if (q.z > p.z - 1 || q.z < -210) continue;
+        if (Math.abs(q.x) > LIM.x + 5 || q.y > LIM.y1 + 5 || q.y < LIM.y0 - 4) continue;
+        const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d = dx * dx + dy * dy + dz * dz;
+        if ((dx * b.vx + dy * b.vy + dz * b.vz) / (Math.sqrt(d) * sp) < 0.64 && d > 36) continue;
+        if (d < bd) { bd = d; tg = e; }
+      }
       if (tg) { tmpV.copy(tg.mesh.position).sub(p).normalize().multiplyScalar(b.sp); const k = 1 - Math.exp(-7 * dt); b.vx += (tmpV.x - b.vx) * k; b.vy += (tmpV.y - b.vy) * k; b.vz += (tmpV.z - b.vz) * k;
+        // homing shots may curve, but always keep flying mostly forward
+        if (b.vz > -1) b.vz = -1; const lat = Math.hypot(b.vx, b.vy); if (lat > -b.vz * 0.75) { const c = -b.vz * 0.75 / lat; b.vx *= c; b.vy *= c; }
+        const nn = b.sp / Math.hypot(b.vx, b.vy, b.vz); b.vx *= nn; b.vy *= nn; b.vz *= nn;
         if (bd < (tg.r + 0.9) * (tg.r + 0.9)) { damage(tg, b.dmg); b.life = 9; } }
       b.m.rotation.z += dt * 10;
     }
@@ -1596,7 +1648,7 @@ function tick(dt) {
 /* ================= boot ================= */
 buildSector(0); showHi();
 // test hook: lets a tester jump to a sector or boss from the console
-window.__rw = { state, player, renderer, input, pad, SECTORS, give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
+window.__rw = { state, player, renderer, input, pad, SECTORS, DIFFS, side: () => bullets.reduce((m, b) => Math.max(m, b.vz < 0 ? Math.hypot(b.vx, b.vy) / -b.vz : 99), 0), foes: () => enemies.map(e => ({ k: e.kind, hp: e.hp, max: e.max })), give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
 requestAnimationFrame(frame);
 })();
 </script>

@@ -274,12 +274,14 @@ state.reach = 0; try { const r = localStorage.getItem('redwedge.reach'); state.r
 const sec = () => SECTORS[state.sector];
 /* difficulty: dmg = damage you take, fire = enemy reload time, bspd = enemy shot speed, hp = toughness of bosses and big enemies, gap = time between waves */
 const DIFFS = {
-  etude: { ru: 'Этюд', en: 'easy', dmg: 0.6, fire: 1.4, bspd: 0.85, hp: 0.8, lives: 4, gap: 1.18, score: 0.75 },
-  comp: { ru: 'Композиция', en: 'medium', dmg: 1, fire: 1, bspd: 1, hp: 1, lives: 3, gap: 1, score: 1 },
-  udarnik: { ru: 'Ударник', en: 'hard', dmg: 1.35, fire: 0.72, bspd: 1.15, hp: 1.3, lives: 2, gap: 0.84, score: 1.5 },
-  zaum: { ru: 'Заумь', en: 'crazy', dmg: 1.8, fire: 0.5, bspd: 1.3, hp: 1.6, lives: 1, gap: 0.68, score: 2.5 }
+  // also: php = extra hits small enemies take, dbl = chance a wave arrives doubled, lead = how far enemies aim ahead of you, pat = how dense their shot patterns are (0 to 4),
+  // assist = how forgiving your aim lock is, revenge = chance a dying enemy fires back, inv = safe time after a hit, brate = boss tempo, drop = pickup rate
+  etude: { ru: 'Этюд', en: 'easy', dmg: 0.75, fire: 1.1, bspd: 0.95, hp: 0.9, php: 0, lives: 4, bombs: 3, gap: 1.05, dbl: 0, lead: 0.2, pat: 0, assist: 1, revenge: 0, inv: 1.2, brate: 0.95, drop: 1.2, score: 0.75 },
+  comp: { ru: 'Композиция', en: 'medium', dmg: 1, fire: 0.66, bspd: 1.3, hp: 1.25, php: 0, lives: 3, bombs: 2, gap: 0.82, dbl: 0.18, lead: 0.7, pat: 3, assist: 0.8, revenge: 0.15, inv: 1, brate: 1.2, drop: 1, score: 1 },
+  udarnik: { ru: 'Ударник', en: 'hard', dmg: 1.4, fire: 0.46, bspd: 1.45, hp: 1.6, php: 1, lives: 2, bombs: 2, gap: 0.66, dbl: 0.4, lead: 0.9, pat: 4, assist: 0.6, revenge: 0.5, inv: 0.8, brate: 1.4, drop: 0.7, score: 1.6 },
+  zaum: { ru: 'Заумь', en: 'crazy', dmg: 2, fire: 0.34, bspd: 1.6, hp: 2.1, php: 2, lives: 1, bombs: 1, gap: 0.54, dbl: 0.55, lead: 1, pat: 4, assist: 0.42, revenge: 0.75, inv: 0.6, brate: 1.6, drop: 0.45, score: 3 }
 }, DORDER = ['etude', 'comp', 'udarnik', 'zaum'];
-state.diff = 'comp'; try { const d = localStorage.getItem('redwedge.diff'); if (DIFFS[d]) state.diff = d; } catch (e) {}
+state.hits = {}; state.diff = 'comp'; try { const d = localStorage.getItem('redwedge.diff'); if (DIFFS[d]) state.diff = d; } catch (e) {}
 const diff = () => DIFFS[state.diff] || DIFFS.comp;
 function setDiff(k) { if (!DIFFS[k] || state.mode !== 'title') return; state.diff = k; try { localStorage.setItem('redwedge.diff', k); } catch (e) {} renderDiff(); }
 function cycleDiff(d) { setDiff(DORDER[clamp(DORDER.indexOf(state.diff) + d, 0, 3)]); }
@@ -687,7 +689,7 @@ const DEF = {
   disc: { hp: 1, r: 1.9, score: 100, spin: 2.2, sc: 1.3 }, dart: { hp: 1, r: 1.4, score: 150, sc: 1.15 }, cross: { hp: 7, r: 2.7, score: 400, spin: 1.2, sc: 1.3 },
   square: { hp: 16, r: 3.2, score: 900, sc: 1.25 }, mine: { hp: 2, r: 1.6, score: 60, spin: 1, sc: 1.25 }, turret: { hp: 5, r: 2, score: 300, sc: 1.25 }
 };
-function addEnemy(e) { e.t = 0; e.alive = true; if (e.hittable === undefined) e.hittable = true; e.flash = 0; if (e.hp >= 4 && !e.noScale) e.hp = Math.round(e.hp * diff().hp); e.max = e.hp; e.pv = e.mesh.position.clone(); e.vel = new T.Vector3(); enemies.push(e); return e; }
+function addEnemy(e) { e.t = 0; e.alive = true; if (e.hittable === undefined) e.hittable = true; e.flash = 0; e.small = e.hp < 4; if (!e.noScale) e.hp = e.small ? e.hp + diff().php : Math.round(e.hp * diff().hp); e.max = e.hp; e.pv = e.mesh.position.clone(); e.vel = new T.Vector3(); enemies.push(e); return e; }
 function spawn(kind, x, y, z, beh, o) {
   const d = DEF[kind], mesh = BUILD[kind](); mesh.position.set(x, y, z); mesh.scale.setScalar(d.sc || 1); scene.add(mesh);
   const e = addEnemy(Object.assign({ kind, mesh, hp: d.hp, r: d.r, score: d.score, spin: d.spin || 0, beh, fireT: rand(0.6, 1.6), contact: 20 }, o));
@@ -696,26 +698,39 @@ function spawn(kind, x, y, z, beh, o) {
 }
 const tmpV = new T.Vector3(), tmpV2 = new T.Vector3();
 function ebullet(p, vx, vy, vz) {
-  if (ebullets.length > 170) return;
-  const m = M(G.octa, flat(sec().eb), 0.5, 0.5, 0.5, p.x, p.y, p.z); scene.add(m); const k = diff().bspd; ebullets.push({ m, vx: vx * k, vy: vy * k, vz: vz * k });
+  if (ebullets.length > 170 + diff().pat * 40) return;
+  const m = M(G.octa, flat(sec().eb), 0.5, 0.5, 0.5, p.x, p.y, p.z); scene.add(m); state.fired = (state.fired || 0) + 1; const k = diff().bspd; ebullets.push({ m, vx: vx * k, vy: vy * k, vz: vz * k, t0: state.time });
 }
-function shootAt(p, off = 0, speed = 58, err = 0.8) {
-  const tx = player.x + rand(-err, err) + off, ty = player.y + rand(-err, err);
+/* enemies aim ahead of a moving player: how far ahead depends on the difficulty, and varies shot to shot so neither holding a line nor sitting still is safe */
+let leadK = null;
+const pickLead = () => diff().lead * (Math.random() < 0.55 ? 1 : Math.random());
+function shootAt(p, off = 0, speed = 58, err = 0.8, off2 = 0) {
+  const P = player, tt = Math.hypot(P.x - p.x, P.y - p.y, p.z) / (speed * diff().bspd), k = leadK !== null ? leadK : pickLead();
+  // a volley is spread along the player's line of travel, so it brackets where they are heading; against a still player it spreads sideways
+  const vx = clamp(P.vx, -26, 26), vy = clamp(P.vy, -22, 22), sp = Math.hypot(vx, vy), ux = sp > 3 ? vx / sp : 1, uy = sp > 3 ? vy / sp : 0;
+  const tx = clamp(P.x + vx * tt * k, -LIM.x, LIM.x) + rand(-err, err) + off * ux - off2 * uy, ty = clamp(P.y + vy * tt * k, LIM.y0, LIM.y1) + rand(-err, err) + off * uy + off2 * ux;
   tmpV.set(tx - p.x, ty - p.y, 0 - p.z).normalize().multiplyScalar(speed); ebullet(p, tmpV.x, tmpV.y, tmpV.z);
 }
-function fan(p, n, spread, speed) { for (let i = 0; i < n; i++) shootAt(p, (i - (n - 1) / 2) * spread, speed, 0.3); }
-function ringShot(p, n, phase, rs, vz = 50) { for (let i = 0; i < n; i++) { const a = i / n * TAU + phase; ebullet(p, Math.cos(a) * rs, Math.sin(a) * rs, vz); } }
+/* the pattern level (0 gentlest .. 4 crazy) widens every volley into a wall and thickens every ring */
+function fan(p, n, spread, speed) { const lv = diff().pat; n += [0, 0, 2, 4, 6][lv]; spread *= [1, 1, 0.85, 0.75, 0.7][lv]; leadK = pickLead(); for (let i = 0; i < n; i++) shootAt(p, (i - (n - 1) / 2) * spread, speed, 0.3); leadK = null; }
+function net(p) { leadK = pickLead(); const hole = (rand(5) | 0) - 2; for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { if (i === hole && j === 0) continue; shootAt(p, i * 2.3, 56, 0.1, j * 2.3); } leadK = null; }
+function stream(e, n) { for (let k = 0; k < n; k++) after(k * 0.1, () => { if (e.alive && state.mode === 'play' && player.dead <= 0) { leadK = 0; shootAt(e.mesh.position, 0, 66, 0.25); leadK = null; } }); }
+function ringShot(p, n, phase, rs, vz = 50) { n = Math.round(n * (1 + diff().pat * 0.22)); for (let i = 0; i < n; i++) { const a = i / n * TAU + phase; ebullet(p, Math.cos(a) * rs, Math.sin(a) * rs, vz); } }
 function tryFire(e, dt, period) {
   if (player.dead > 0 || state.mode !== 'play') return;
   e.fireT -= dt; if (e.fireT > 0) return;
   e.fireT = period * rand(0.8, 1.25) * (1.15 - state.sector * 0.065) * diff().fire;
   const p = e.mesh.position;
-  if (e.kind === 'cross') fan(p, 3, 3.2); else if (e.kind === 'square') { if (Math.random() < 0.5) fan(p, 5, 2.8); else ringShot(p, 10, rand(TAU), pick([4, 7])); }
+  const lv = diff().pat;
+  if (e.kind === 'cross') { if (lv >= 4 && Math.random() < 0.3) net(p); else fan(p, 3, 3.2); } else if (e.kind === 'square') { const q = Math.random(); if (lv >= 3 && q < 0.34) net(p); else if (q < 0.6) fan(p, 5, 2.8); else ringShot(p, 10, rand(TAU), pick([4, 7])); }
   else if (e.kind === 'sniper') aimStart(e);
   else if (e.kind === 'rupor') { ringShot(p, 10, rand(TAU), 5, 46); shootAt(p);
     const rm = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: C.red, transparent: true, side: T.DoubleSide, depthWrite: false })); rm.position.copy(p); scene.add(rm); rings.push({ m: rm, life: 0, max: 0.6, size: 9 }); }
   else if (e.kind === 'splitter') fan(p, 3, 3);
   else if (e.kind === 'bomber' || e.kind === 'prop') { /* these do not shoot */ }
+  else if (lv >= 2 && Math.random() < [0, 0, 0.25, 0.45, 0.6][lv]) stream(e, [0, 0, 4, 6, 8][lv]);
+  else if (lv >= 2) fan(p, 1, 2.6);
+  else if (lv === 1 && Math.random() < 0.35) fan(p, 2, 2.6);
   else shootAt(p);
 }
 const BEH = {
@@ -751,7 +766,7 @@ function damage(e, d, quiet) {
   if (e.hp <= 0) kill(e); else if (!quiet) AU.sfx('hit');
 }
 /* a red sight line that follows the player, freezes and blinks, then fires one fast shot (plus a burst if asked) */
-function aimStart(e, lead, burst) { if (e.aim || !e.alive) return; const l = M(G.box, flat(C.red, { fog: false }), 0.09, 0.09, 1); scene.add(l); e.aim = { t: lead || 0.95, tx: player.x, ty: player.y, l, burst: burst || 0 }; }
+function aimStart(e, lead, burst) { if (e.aim || !e.alive) return; const l = M(G.box, flat(C.red, { fog: false }), 0.09, 0.09, 1); scene.add(l); e.aim = { t: (lead || 0.95) * clamp(0.5 + diff().fire * 0.5, 0.6, 1.1), tx: player.x, ty: player.y, l, burst: burst || 0 }; }
 function aimStep(e, dt) {
   const a = e.aim; if (!a) return; const p = e.mesh.position; a.t -= dt;
   if (a.t > 0.32) { a.tx = damp(a.tx, player.x, 3.5, dt); a.ty = damp(a.ty, player.y, 3.5, dt); }
@@ -770,7 +785,10 @@ function kill(e, silent) {
   if (!silent) {
     boom(p, e.r, [s.ink, C.red, C.yellow, s.light ? C.gray : C.cream]); AU.sfx('boom', clamp(e.r * 0.45, 0.5, 1.6));
     state.combo++; state.comboT = 2.6; addScore(e.score);
-    if (e.kind === 'square') dropPickup(Math.random() < 0.5 ? 'shield' : 'bomb', p); else if ((e.kind === 'cross' || e.kind === 'turret') && Math.random() < 0.22) dropPickup('shield', p);
+    const D = diff();
+    if (e.kind === 'square') { if (Math.random() < D.drop) dropPickup(Math.random() < 0.5 ? 'shield' : 'bomb', p); } else if ((e.kind === 'cross' || e.kind === 'turret') && Math.random() < 0.22 * D.drop) dropPickup('shield', p);
+    // revenge shot: on the harder levels a dying enemy may fire one last aimed shot
+    if (D.revenge && e.beh && p.z < -22 && p.z > -170 && Math.abs(p.x) < 16 && player.dead <= 0 && Math.random() < D.revenge) shootAt(p, 0, 60, 0.4);
     if (e.r > 2) state.shake = Math.max(state.shake, RM ? 0 : 0.35);
   }
   if (!silent && (e.kind === 'bomber' || e.kind === 'sniper' || e.kind === 'rupor') && Math.random() < 0.3) dropPickup(pick(['power', 'w:fan', 'w:ray', 'w:wedge', 'w:line']), p);
@@ -1091,7 +1109,7 @@ function bossSun() {
     if (p.z < -85 || player.dead > 0) return;
     B.gt -= dt; if (B.gt <= 0) { B.gt = 6; for (let i = 0; i < 12; i++) if (!B.rays[i].alive) { B.rays[i] = mkRay(i); break; } }
     B.rt -= dt; if (B.rt <= 0) { B.rt = [2.4, 1.8, 1.2][ph]; const c = B.rays.filter(r => r.alive && !r.loose);
-      if (c.length) { const r = pick(c), q = r.mesh.position; r.loose = true; r.beh = BEH.dart; r.max = 2; r.v = new T.Vector3(player.x - q.x, player.y - q.y, 6 - q.z).normalize().multiplyScalar(80); AU.sfx('dart'); } }
+      if (c.length) { const r = pick(c), q = r.mesh.position; r.loose = true; r.beh = BEH.dart; r.small = true; r.v = new T.Vector3(player.x - q.x, player.y - q.y, 6 - q.z).normalize().multiplyScalar(80); AU.sfx('dart'); } }
     B.ft -= dt; if (B.ft <= 0) { B.ft = [0.85, 0.75, 0.6][ph]; const a = rand(TAU); tmpV2.set(p.x + Math.cos(a) * 9, p.y + Math.sin(a) * 9, p.z + 1); fan(tmpV2.clone(), ph ? 3 : 2, 3, 50); }
     if (ph >= 1) {
       B.rg -= dt; if (B.rg <= 0) { B.rg = ph === 2 ? 1.5 : 1.9; ringShot(cm.position, 18, B.t, pick([4, 7, 10]), 42); }
@@ -1132,7 +1150,7 @@ function mines(n) { for (let i = 0; i < n; i++) spawn('mine', rand(-10, 10), ran
 function holder(kind, cx, cy, dur) { spawn(kind, cx * 1.6, cy * 1.5 + 5, -285, BEH.hold, { cx, cy, hz: kind === 'square' ? -42 : -48, dur, ampx: 2.6, ampy: 1.5, w: 1.1, ph: rand(TAU) }); }
 function strafers(n, y, dir) { for (let i = 0; i < n; i++) after(i * 0.45, () => spawn('disc', -dir * 60, y, -85, BEH.strafe, { dir, cy: y, ph: i * 0.7, dur: 7.5 + i * 0.3 })); }
 function turrets(n) { for (let i = 0; i < n; i++) spawn('turret', rand(-10, 10), rand(-4.6, -2.2), -288 - i * 24, BEH.drift, { fires: true, rate: 1.5 }); }
-function pickup(kind, x, y) { dropPickup(kind, new T.Vector3(x || 0, y || 0, -230)); }
+function pickup(kind, x, y) { if ((kind === 'shield' || kind === 'bomb') && Math.random() > diff().drop + 0.25) return; dropPickup(kind, new T.Vector3(x || 0, y || 0, -230)); }
 function warn() { banner('ВНИМАНИЕ', 'Warning · ' + sec().bossName.split(' · ')[1] + ' approaches', 3.2, 'warn'); AU.sfx('warn'); AU.boss(true); }
 function startBoss() { state.boss = BOSS[sec().id](); state.bossOn = true; $('bossname').textContent = sec().bossName; }
 
@@ -1210,6 +1228,7 @@ function buildTimeline(s) {
   for (let t = 4; t < S.len - 7; t += S.gap * rand(0.85, 1.15) * diff().gap) {
     if (S.quiet.some(q => t > q[0] && t < q[1])) continue;
     const pool = t < S.len * 0.42 ? S.early : S.late; let f; do f = pick(pool); while (f === last && pool.length > 1); last = f; tl.push([t, f]);
+    if (Math.random() < diff().dbl) { let f2; do f2 = pick(pool); while (f2 === f && pool.length > 1); tl.push([t + 0.9, f2]); }
   }
   tl.push([S.len - 4, warn], [S.len, startBoss]); tl.sort((a, b) => a[0] - b[0]); return tl;
 }
@@ -1239,7 +1258,7 @@ function showOnly(id) { for (const k of ['title', 'pause', 'over', 'win']) $(k).
 function transition(fn) { const w = $('wipe'); w.className = ''; void w.offsetWidth; w.className = 'go'; setTimeout(fn, RM ? 0 : 430); }
 function startGame(i) {
   if (state.mode !== 'title') return; state.mode = 'starting'; i = typeof i === 'number' ? i : 0;
-  AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: 2 }); grantFor(i);
+  AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: diff().bombs }); grantFor(i);
   transition(() => startSector(i));
 }
 function renderSectors() {
@@ -1275,9 +1294,10 @@ function setPause(on) {
   if (state.mode !== 'play' && state.mode !== 'clear') return;
   state.paused = on; $('pause').hidden = !on; document.body.classList.toggle('playing', !on); AU.hold(on); if (on) $('resume').focus();
 }
-function hurt(d) {
+function hurt(d, src) {
   const P = player; if (state.mode !== 'play' || P.dead > 0 || P.inv > 0) return;
-  P.shield -= d * diff().dmg; P.inv = 1.1; state.shake = RM ? 0 : 0.7; AU.sfx('hurt'); domFlash('hit'); state.combo = 0; rumble(0.7, 220);
+  state.hits[src || 'other'] = (state.hits[src || 'other'] || 0) + 1;
+  P.shield -= d * diff().dmg; P.inv = diff().inv; state.shake = RM ? 0 : 0.7; AU.sfx('hurt'); domFlash('hit'); state.combo = 0; rumble(0.7, 220);
   if (P.shield <= 0) {
     P.shield = 0; boom(ship.position, 3, [C.red, C.cream, C.yellow]); AU.sfx('boom', 1.5); P.dead = 1.8; P.power = 1; state.lives--; ship.visible = false;
   }
@@ -1327,7 +1347,7 @@ $('start').addEventListener('click', () => startGame(0));
 addEventListener('wheel', e => { if (state.mode === 'play' && !state.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 $('resume').addEventListener('click', () => setPause(false));
 $('quit').addEventListener('click', () => { saveHi(); toTitle(); });
-$('retry').addEventListener('click', () => { if (state.mode !== 'over') return; AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: 2 }); player.power = Math.max(1, state.sector >= 3 ? 2 : 1); state.mode = 'starting'; const s = state.sector; transition(() => startSector(s)); });
+$('retry').addEventListener('click', () => { if (state.mode !== 'over') return; AU.init(); Object.assign(state, { score: 0, lives: diff().lives, bombs: diff().bombs }); player.power = Math.max(1, state.sector >= 3 ? 2 : 1); state.mode = 'starting'; const s = state.sector; transition(() => startSector(s)); });
 $('totitle').addEventListener('click', toTitle);
 $('again').addEventListener('click', toTitle);
 
@@ -1378,7 +1398,7 @@ function findLock(tx, ty) {
     if (!e.alive || !e.hittable) continue; const p = e.mesh.position; if (p.z > -8 || p.z < -190) continue;
     if (Math.abs(p.x) > LIM.x + 5 || p.y > LIM.y1 + 5 || p.y < LIM.y0 - 4) continue;   // only things in the flight corridor can be locked
     const f = -p.z / 90, lx = P.x + (tx - P.x) * f, ly = P.y + (ty - P.y) * f, d = Math.hypot(p.x - lx, p.y - ly);
-    const tol = 2.0 + e.r * 0.6 + (-p.z) * 0.014; if (d < tol && d < bd) { bd = d; best = e; }
+    const tol = (2.0 + (-p.z) * 0.014) * diff().assist + e.r * 0.6; if (d < tol && d < bd) { bd = d; best = e; }
   }
   return best;
 }
@@ -1510,7 +1530,7 @@ function updateBullets(dt) {
     for (const e of enemies) {
       if (!e.alive || !e.hittable) continue; const ep = e.mesh.position;
       if (ep.z < z1 - e.r || ep.z > z0 + e.r || ep.z <= hz) continue;
-      const f = clamp((ep.z - z0) / (b.vz * dt), 0, 1), dx = p.x + b.vx * dt * f - ep.x, dy = p.y + b.vy * dt * f - ep.y, rr = e.r + 0.5 + Math.min(1, -ep.z * 0.008);
+      const f = clamp((ep.z - z0) / (b.vz * dt), 0, 1), dx = p.x + b.vx * dt * f - ep.x, dy = p.y + b.vy * dt * f - ep.y, rr = e.r + 0.5 + Math.min(1, -ep.z * 0.008) * diff().assist;
       if (dx * dx + dy * dy < rr * rr) { hit = e; hz = ep.z; }
     }
     if (hit) { damage(hit, b.dmg); b.life = 9; if (parts.length < 340) { const m = new T.Mesh(G.plane, flat(sec().shot)); m.scale.set(0.5, 0.5, 1); m.position.set(p.x, p.y, hz + 1); scene.add(m); parts.push({ m, v: new T.Vector3(rand(-6, 6), rand(-6, 6), 10), rx: 5, ry: 5, rz: 5, life: 0, max: 0.2, sx: 0.5, sy: 0.5 }); } }
@@ -1528,7 +1548,7 @@ function updateEnemies(dt) {
     if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) setFlash(e, false); }
     if (e.gone) { e.alive = false; cleanupE(e); scene.remove(e.mesh); continue; }
     if (e.contact && p.z > -2.4 && p.z < 2.2 && Math.hypot(p.x - P.x, p.y - P.y) < e.r + 0.85 && P.dead <= 0 && state.mode === 'play') {
-      if (P.inv <= 0) hurt(e.contact); if (e.max <= 2) kill(e);
+      if (P.inv <= 0) hurt(e.contact, 'ram'); if (e.small) kill(e);
     }
   }
   enemies = enemies.filter(e => e.alive);
@@ -1539,7 +1559,7 @@ function updateEBullets(dt) {
     const p = b.m.position, zp = p.z; p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; b.m.rotation.x += dt * 5; b.m.rotation.y += dt * 4;
     const s = 0.62 + Math.sin(state.time * 22 + p.z) * 0.12; b.m.scale.setScalar(s);
     if (p.z > -1.3 && zp < 1.6 && P.dead <= 0 && Math.hypot(p.x - P.x, p.y - P.y) < 1.0) {
-      if (P.roll > 0) { AU.sfx('deflect'); state.score += 20; b.dead = true; } else if (P.inv <= 0 && state.mode === 'play') { hurt(10); b.dead = true; }
+      if (P.roll > 0) { AU.sfx('deflect'); state.score += 20; b.dead = true; } else if (P.inv <= 0 && state.mode === 'play') { hurt(10, 'shot'); b.dead = true; }
     }
     if (p.z > 15 || Math.abs(p.x) > 80 || Math.abs(p.y) > 60) b.dead = true;
     if (b.dead) scene.remove(b.m);
@@ -1571,7 +1591,7 @@ function updateMisc(dt) {
       const ud = m.userData; if (!ud.ws) { m.updateWorldMatrix(true, false); ud.ws = m.getWorldScale(new T.Vector3()); ud.rad = ud.ws.length() * 0.5; }
       m.getWorldPosition(tmpV); if (Math.abs(tmpV.z) > Math.min(ud.rad, 6) + 2) continue;
       tmpV2.set(P.x, P.y, 0); m.worldToLocal(tmpV2);
-      if (Math.abs(tmpV2.x) < 0.5 + 0.7 / ud.ws.x && Math.abs(tmpV2.y) < 0.5 + 0.45 / ud.ws.y && Math.abs(tmpV2.z) < 0.5 + 1.2 / ud.ws.z) { hurt(18); break; }
+      if (Math.abs(tmpV2.x) < 0.5 + 0.7 / ud.ws.x && Math.abs(tmpV2.y) < 0.5 + 0.45 / ud.ws.y && Math.abs(tmpV2.z) < 0.5 + 1.2 / ud.ws.z) { hurt(18, 'wall'); break; }
     }
   }
 }
@@ -1639,7 +1659,7 @@ function tick(dt) {
     if (state.comboT > 0) { state.comboT -= dt; if (state.comboT <= 0) state.combo = 0; }
     if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) $('banner').className = ''; }
     updateWorld(dt); updatePlayer(dt);
-    if (state.boss) state.boss.update(dt);
+    if (state.boss) state.boss.update(dt * (state.boss.dead ? 1 : diff().brate));
     updateEnemies(dt); updateBullets(dt); updateEBullets(dt); updateMisc(dt); updateCamera(dt);
     if (state.mode === 'play' || state.mode === 'clear') updateHud();
   }
@@ -1648,7 +1668,7 @@ function tick(dt) {
 /* ================= boot ================= */
 buildSector(0); showHi();
 // test hook: lets a tester jump to a sector or boss from the console
-window.__rw = { state, player, renderer, input, pad, SECTORS, DIFFS, side: () => bullets.reduce((m, b) => Math.max(m, b.vz < 0 ? Math.hypot(b.vx, b.vy) / -b.vz : 99), 0), foes: () => enemies.map(e => ({ k: e.kind, hp: e.hp, max: e.max })), give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
+window.__rw = { state, player, renderer, input, pad, SECTORS, DIFFS, LIM, en: () => enemies.filter(e => e.alive && e.contact).map(e => [e.mesh.position.x, e.mesh.position.y, e.mesh.position.z, e.vel.x, e.vel.y, e.vel.z, e.r]), sim: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); }, eb: () => ebullets.map(b => [b.m.position.x, b.m.position.y, b.m.position.z, b.vx, b.vy, b.vz, state.time - b.t0]), side: () => bullets.reduce((m, b) => Math.max(m, b.vz < 0 ? Math.hypot(b.vx, b.vy) / -b.vz : 99), 0), foes: () => enemies.map(e => ({ k: e.kind, hp: e.hp, max: e.max })), give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
 requestAnimationFrame(frame);
 })();
 </script>

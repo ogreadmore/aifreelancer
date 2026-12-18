@@ -402,7 +402,43 @@ const dust = (() => {
   const d = new T.Points(g, new T.PointsMaterial({ color: 0xe9e3d0, size: 0.42, sizeAttenuation: true })); d.frustumCulled = false; scene.add(d); return d;
 })();
 
-function addWorld(o, z, keep) { o.position.z += z - world.position.z; o.userData.keep = keep || 60; world.add(o); return o; }
+/* The rule: nothing may cross the flight path unless it can hurt you. Scenery that would is slid outward until it is clear, or left out.
+   Only real hazards (solid) and things that deliberately surround the path (userData.frame: rings, gates, light beams) are exempt. */
+const CORR = { x: 13, y0: -7.5, y1: 8 };
+function hull2(pts) {
+  if (pts.length < 3) return pts; pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+function hullHitsCorridor(P) {
+  if (!P.length) return false; const R = [[-CORR.x, CORR.y0], [CORR.x, CORR.y0], [CORR.x, CORR.y1], [-CORR.x, CORR.y1]], axes = [[1, 0], [0, 1]];
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; axes.push([a[1] - b[1], b[0] - a[0]]); }
+  for (const [ax, ay] of axes) { if (!ax && !ay) continue; let p0 = 1e9, p1 = -1e9, r0 = 1e9, r1 = -1e9;
+    for (const q of P) { const d = q[0] * ax + q[1] * ay; if (d < p0) p0 = d; if (d > p1) p1 = d; }
+    for (const q of R) { const d = q[0] * ax + q[1] * ay; if (d < r0) r0 = d; if (d > r1) r1 = d; }
+    if (p1 < r0 || r1 < p0) return false; }
+  return true;
+}
+const _cv = new T.Vector3();
+function crossesPath(o, cen) {   // does the object's outline, seen along the direction of flight, overlap the flight path?
+  o.updateMatrixWorld(true); let hit = false, sx = 0, sy = 0, n = 0;
+  o.traverse(c => { const pa = c.geometry && c.geometry.attributes.position; if (!pa) return; const pts = [], step = Math.max(1, Math.floor(pa.count / 96));
+    for (let i = 0; i < pa.count; i += step) { _cv.fromBufferAttribute(pa, i).applyMatrix4(c.matrixWorld); pts.push([_cv.x, _cv.y]); sx += _cv.x; sy += _cv.y; n++; }
+    if (!hit && hullHitsCorridor(hull2(pts))) hit = true; });
+  if (cen && n) { cen.x = sx / n; cen.y = sy / n; } return hit;
+}
+function clearOfPath(o) {
+  const cen = { x: 0, y: 0 }; if (!crossesPath(o, cen)) return true;
+  let dx = cen.x, dy = cen.y - 0.25, d = Math.hypot(dx, dy); if (d < 1) { const a = rand(TAU); dx = Math.cos(a); dy = Math.sin(a); d = 1; } dx /= d; dy /= d;
+  for (let k = 0; k < 12; k++) { o.position.x += dx * 5; o.position.y += dy * 5; if (!crossesPath(o)) return true; }
+  return false;
+}
+function addWorld(o, z, keep) {
+  if (!o.userData.hasSolid && !o.userData.frame && !clearOfPath(o)) return o;   // could not be placed clear of the path, so it is left out
+  o.position.z += z - world.position.z; o.userData.keep = keep || 60; world.add(o); return o;
+}
 function solid(m, root) { m.userData.root = root || m; (root || m).userData.hasSolid = true; solids.push(m); return m; }
 function removeWorld(o) { world.remove(o); if (o.userData.hasSolid) solids = solids.filter(s => s.userData.root !== o); if (o.userData.ownGeo) o.traverse(c => { if (c.userData.own && c.geometry) c.geometry.dispose(); }); }
 
@@ -469,7 +505,7 @@ const GENS = [
           g.position.set(sgn * rand(40, 80), rand(-20, 40), 0); g.rotation.y = -sgn * 0.5; addWorld(g, z, 120); } },
       { every: 95, fn: z => { const g = new T.Group(), c = pick([C.red, C.black, C.white]), t = 1.6;
           g.add(M(G.box, vol(c), 36, t, t, 0, 11.5, 0)); g.add(M(G.box, vol(c), 36, t, t, 0, -9.5, 0)); g.add(M(G.box, vol(c), t, 21 + t, t, -18, 1, 0)); g.add(M(G.box, vol(c), t, 21 + t, t, 18, 1, 0));
-          g.rotation.z = rand(-0.12, 0.12); addWorld(g, z, 40); } },
+          g.rotation.z = rand(-0.12, 0.12); g.userData.frame = true; addWorld(g, z, 40); } },
       { every: 27, fn: z => { const a = rand(TAU), R = rand(15, 40); const m = M(G.box, flat(C.black), rand(40, 120), 0.1, 0.1, Math.cos(a) * R, Math.sin(a) * R, 0); m.rotation.z = a + Math.PI / 2 + rand(-0.3, 0.3); m.rotation.y = rand(-0.4, 0.4); addWorld(m, z, 90); } },
       { every: 140, fn: z => { const m = M(G.box, vol(pick([C.white, C.lgray, C.black])), rand(50, 90), 1.2, rand(60, 120), rand(-20, 20), pick([-1, 1]) * rand(26, 40), 0); m.rotation.z = rand(-0.2, 0.2); addWorld(m, z, 140); } }
     ];
@@ -481,14 +517,14 @@ const GENS = [
       { every: 15, fn: z => { const sgn = pick([1, -1]), h = rand(14, 58), r = rand(3, 8); const l = new T.LineSegments(Math.random() < 0.7 ? G.lattice : G.lattice2, lineM(pick([C.cream, C.cream, C.red, C.ochre])));
           l.scale.set(r, h, r); l.position.set(sgn * rand(17 + r, 75), -8, 0); addWorld(l, z, 40); } },
       { every: 38, fn: z => { const sgn = pick([1, -1]), h = rand(60, 110); const g = new T.Group(); const c = M(G.cone, flat(C.cream, { transparent: true, opacity: 0.09, depthWrite: false }), h * 0.11, h, h * 0.11, 0, h / 2, 0); c.rotation.x = Math.PI; g.add(c);
-          g.position.set(sgn * rand(20, 70), -8, 0); g.userData.sway = { a: rand(TAU), w: rand(0.3, 0.8), amp: rand(0.3, 0.7), base: -sgn * rand(0.1, 0.5) }; addWorld(g, z, 60); } },
+          g.position.set(sgn * rand(20, 70), -8, 0); g.userData.frame = true; g.userData.sway = { a: rand(TAU), w: rand(0.3, 0.8), amp: rand(0.3, 0.7), base: -sgn * rand(0.1, 0.5) }; addWorld(g, z, 60); } },
       { every: 52, fn: z => { const sgn = pick([1, -1]), s = rand(8, 14); const g = new T.Group();
           g.add(new T.Mesh(G.plane, new T.MeshBasicMaterial({ map: pick(posterTex), side: T.DoubleSide }))); g.children[0].scale.set(s, s * 1.5, 1); g.children[0].position.y = s * 0.75 + 6;
           g.add(M(G.box, flat(C.dred), 0.3, 7, 0.3, -s * 0.35, 3, 0)); g.add(M(G.box, flat(C.dred), 0.3, 7, 0.3, s * 0.35, 3, 0));
           g.position.set(sgn * rand(18, 30), -8, 0); g.rotation.y = -sgn * rand(0.35, 0.75); addWorld(g, z, 40); } },
       { every: 88, fn: z => { if (state.bossOn) return; const g = new T.Group(), c = pick([C.dred, C.red, C.soot]); g.add(M(G.box, vol(c), 70, 1.4, 1.4, 0, 14, 0));
           for (const sx of [-24, 24]) { const l = new T.LineSegments(G.lattice2, lineM(C.cream)); l.scale.set(3, 22, 3); l.position.set(sx, -8, 0); g.add(l); }
-          g.add(M(G.box, flat(C.yellow), 6, 2.4, 0.2, rand(-10, 10), 12, 0)); addWorld(g, z, 40); } },
+          g.add(M(G.box, flat(C.yellow), 6, 2.4, 0.2, rand(-10, 10), 12, 0)); g.userData.frame = true; addWorld(g, z, 40); } },
       { every: 47, fn: z => { const sgn = pick([1, -1]), h = rand(26, 50), r = rand(1.4, 2.6); const g = new T.Group(); g.add(M(G.cyl, vol(0x3b1512), r, h, r, 0, h / 2, 0));
           g.add(M(G.cyl, vol(C.cream), r * 1.05, 1.2, r * 1.05, 0, h - 3, 0)); g.add(M(G.cyl, vol(C.red), r * 1.05, 1.2, r * 1.05, 0, h - 6, 0));
           g.position.set(sgn * rand(26, 80), -8, 0); addWorld(g, z, 40); } },
@@ -556,8 +592,8 @@ function eyeShape(s) { const g = new T.Group(); g.add(M(G.circle, flat(C.cream),
 const genLine = () => {
   const Wt = [C.cream, C.cream, C.white, C.gray];
   return [
-    { every: 27, fn: z => { const g = new T.Group(), n = 1 + (rand(3) | 0), r0 = rand(15, 24); for (let i = 0; i < n; i++) { const r = r0 + i * 3.6; g.add(M(G.thin, flat(i === 0 && Math.random() < 0.22 ? C.red : pick(Wt)), r, r, 1, 0, 0, -i * 2.5)); }
-        g.position.set(rand(-3, 3), rand(-2, 3), 0); g.rotation.set(rand(-0.25, 0.25), rand(-0.25, 0.25), 0); addWorld(g, z, 30); } },
+    { every: 27, fn: z => { const g = new T.Group(), n = 1 + (rand(3) | 0), r0 = rand(20, 27); g.userData.frame = true; for (let i = 0; i < n; i++) { const r = r0 + i * 3.6; g.add(M(G.thin, flat(i === 0 && Math.random() < 0.22 ? C.red : pick(Wt)), r, r, 1, 0, 0, -i * 2.5)); }
+        g.position.set(rand(-2, 2), rand(-1, 2), 0); g.rotation.set(rand(-0.2, 0.2), rand(-0.2, 0.2), 0); addWorld(g, z, 30); } },
     { every: 43, fn: z => { const g = new T.Group(), n = 5 + (rand(4) | 0), r = rand(6, 16); for (let i = 0; i < n; i++) { const q = r * (1 - i * 0.07), m = M(G.thin, flat(pick(Wt)), q, q, 1); m.rotation.y = i * Math.PI / n; g.add(m); }
         around(g, 28, 72); g.userData.spin3 = [rand(-0.4, 0.4), rand(-0.5, 0.5)]; addWorld(g, z, 60); } },
     { every: 17, fn: z => { const l = new T.LineSegments(G.fan, lineM(pick(Wt))), s = rand(20, 70); l.scale.set(s, s, s); around(l, 18, 62); l.rotation.set(rand(TAU), rand(TAU), rand(TAU)); addWorld(l, z, 90); } },
@@ -582,11 +618,13 @@ const genPattern = () => {
 const genKino = () => {
   makeKino();
   return [
-    { every: 22, fn: z => { const h = rand(5, 10), len = rand(70, 190), m = texPlane(len, h, h * 1.33, h, kinoMats.film), a = around(m, 16, 50); m.rotation.set(rand(-0.5, 0.5), Math.PI / 2 + rand(-0.45, 0.45), rand(-0.6, 0.6)); addWorld(m, z, len / 2 + 30); } },
+    // film strips run alongside the flight path, each rolled to its own angle; they never cut across it
+    { every: 18, fn: z => { const h = rand(5, 10), len = rand(70, 190), g = new T.Group(), m = texPlane(len, h, h * 1.33, h, kinoMats.film); m.rotation.x = rand(TAU); g.add(m); g.userData.ownGeo = true;
+        around(g, 17, 46); g.rotation.set(0, Math.PI / 2 + rand(-0.07, 0.07), 0); addWorld(g, z, len / 2 + 30); } },
     { every: 39, fn: z => { const sgn = rs(), g = eyeShape(rand(3, 9)); g.position.set(sgn * rand(26, 66), rand(-18, 30), 0); g.rotation.y = -sgn * rand(0.4, 0.8); addWorld(g, z, 70); } },
     { every: 31, fn: z => { const m = texPlane(rand(8, 22), rand(8, 26), 5, 5, kinoMats.dots); around(m, 24, 66); m.rotation.set(rand(-0.6, 0.6), rand(-0.9, 0.9), rand(TAU)); addWorld(m, z, 70); } },
     { every: 47, fn: z => { const sgn = rs(), s = rand(10, 20), m = new T.Mesh(G.plane, pick(kinoMats.words)); m.scale.set(s, s * 0.375, 1); m.position.set(sgn * rand(20, 40), rand(-12, 20), 0); m.rotation.set(0, -sgn * rand(0.5, 0.9), rand(-0.35, 0.35)); addWorld(m, z, 50); } },
-    { every: 66, fn: z => { const g = new T.Group(), r0 = rand(16, 22); for (let i = 0; i < 3; i++) g.add(M(G.thin, flat(pick([C.gray, C.cream, C.soot])), r0 + i * 2.5, r0 + i * 2.5, 1, 0, 0, -i * 3)); g.position.set(rand(-2, 2), rand(-1, 2), 0); addWorld(g, z, 30); } },
+    { every: 66, fn: z => { const g = new T.Group(), r0 = rand(20, 25); g.userData.frame = true; for (let i = 0; i < 3; i++) g.add(M(G.thin, flat(pick([C.gray, C.cream, C.soot])), r0 + i * 2.5, r0 + i * 2.5, 1, 0, 0, -i * 3)); g.position.set(rand(-2, 2), rand(-1, 2), 0); addWorld(g, z, 30); } },
     { every: 35, fn: z => { const sgn = rs(), h = rand(14, 34), g = new T.Group(), l = new T.LineSegments(G.lattice2, lineM(C.gray)); l.scale.set(2.4, h, 2.4); g.add(l);
         const c = M(G.cone, flat(pick([C.lgray, C.red, C.soot])), 3, 5, 3, 0, h + 1.5, 0); c.rotation.set(0, 0, sgn * Math.PI / 2); g.add(c); g.position.set(sgn * rand(20, 60), -rand(14, 26), 0); addWorld(g, z, 40); } },
     { every: 19, fn: z => { const m = M(G.box, flat(pick([C.gray, C.cream, C.red, C.soot])), rand(40, 120), 0.12, 0.12), a = around(m, 15, 40, 1); m.rotation.z = a + Math.PI / 2 + rand(-0.3, 0.3); addWorld(m, z, 90); } }
@@ -853,6 +891,13 @@ function collect(k) {
 function hazBar(y, ang) { const g = new T.Group(), m = M(G.box, flat(C.red), 56, 1.5, 1.5); g.add(m);
   for (let i = -3; i <= 3; i++) g.add(M(G.box, flat(i % 2 ? C.yellow : C.cream), 1.1, 2.3, 1.7, i * 7.5, 0, 0));
   g.position.y = y; g.rotation.z = ang; solid(m, g); addWorld(g, -SPAWN, 20); }
+/* sector V: a strip of film stretched across the path. Like every hazard it carries red, here as its two edges. */
+function hazFilm(y, ang) {
+  makeKino(); const g = new T.Group(), b = M(G.box, flat(0x101010), 58, 3.4, 0.5); g.add(b);
+  for (const s of [1, -1]) { const p = texPlane(58, 3.4, 3.4 * 1.33, 3.4, kinoMats.film); p.position.z = s * 0.27; g.add(p); }
+  g.add(M(G.box, flat(C.red), 58, 0.36, 0.8, 0, 1.88, 0)); g.add(M(G.box, flat(C.red), 58, 0.36, 0.8, 0, -1.88, 0));
+  g.position.y = y; g.rotation.z = ang; g.userData.ownGeo = true; solid(b, g); addWorld(g, -SPAWN, 20);
+}
 function hazSlab(side) {
   const s = sec(), g = new T.Group(), c = s.light ? C.black : (s.id === 'tower' ? 0x3b1512 : s.id === 'kino' ? 0x8d8f90 : C.cream); let b, e;
   if (side === 'top') { b = M(G.box, vol(c), 50, 13, 4, 0, 1.3 + 6.5, 0); e = M(G.box, flat(C.red), 50, 0.5, 4.2, 0, 1.3, 0); }
@@ -959,7 +1004,7 @@ function buildTower() {
   return g;
 }
 function bossTower() {
-  const tower = buildTower(); addWorld(tower, -SPAWN - 30, 1e9);
+  const tower = buildTower(); tower.userData.frame = true; addWorld(tower, -SPAWN - 30, 1e9);
   const inner = tower.userData.inner, HP = [170, 170, 210].map(h => Math.round(h * diff().hp)), total = HP[0] + HP[1] + HP[2];
   const B = { g: tower, t: 0, stage: -1, cur: null, ft: 1, bt: 4, st: 0, n: 0, phi: 0, wait: 1.5, done: 0 };
   B.frac = () => { let s = 0; for (let i = 0; i < 3; i++) s += i < B.done ? 0 : i === B.stage && B.cur ? Math.max(0, B.cur.hp) : HP[i]; return s / total; };
@@ -1209,8 +1254,8 @@ const SCRIPT = {
   kino: { len: 114, gap: 4.2,
     early: [W.rupor(2), W.v('glyph', 7), W.snipe(1), W.ring('glyph', 8), W.wedges(2), W.hold('cross', 2)],
     late: [W.rupor(3), W.snipe(2), W.mix(W.snake('glyph', 8), W.darts(3)), W.hold('square', 2), W.split(2), W.wedges(3), W.bomber()],
-    beats: [B_(20, () => hazBar(2.5, 0.25)), B_(22.3, () => hazBar(-1.5, -0.25)), pk(32, 'power'), B_(46, () => hazSlab('top')), B_(48.2, () => hazSlab('bottom')),
-      pk(58, 'w:fan', 0, 1), B_(70, () => hazSpinner(1.1)), pk(80, 'bomb'), B_(92, () => hazBar(3, 0.15)), B_(94.3, () => hazBar(0, -0.5)), B_(96.6, () => hazBar(-2.5, 0.2)), pk(105, 'shield')],
+    beats: [B_(20, () => hazFilm(2.8, 0.25)), B_(22.3, () => hazFilm(-1.8, -0.25)), pk(32, 'power'), B_(46, () => hazSlab('top')), B_(48.2, () => hazSlab('bottom')),
+      pk(58, 'w:fan', 0, 1), B_(70, () => hazSpinner(1.1)), pk(80, 'bomb'), B_(92, () => hazFilm(3.2, 0.15)), B_(94.3, () => hazFilm(0, -0.5)), B_(96.6, () => hazFilm(-2.8, 0.2)), pk(105, 'shield')],
     quiet: [[17, 22], [43, 49], [67, 72], [89, 96]] },
   tower: { len: 116, gap: 4.0,
     early: [W.turrets(4), W.snake('disc', 7), W.darts(4), W.hold('cross', 2), W.strafe(5), W.rupor(2), W.wedges(2)],
@@ -1690,7 +1735,7 @@ function tick(dt) {
 /* ================= boot ================= */
 buildSector(0); showHi();
 // test hook: lets a tester jump to a sector or boss from the console
-window.__rw = { state, player, renderer, input, pad, SECTORS, DIFFS, LIM, en: () => enemies.filter(e => e.alive && e.contact).map(e => [e.mesh.position.x, e.mesh.position.y, e.mesh.position.z, e.vel.x, e.vel.y, e.vel.z, e.r]), sim: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); }, eb: () => ebullets.map(b => [b.m.position.x, b.m.position.y, b.m.position.z, b.vx, b.vy, b.vz, state.time - b.t0]), side: () => bullets.reduce((m, b) => Math.max(m, b.vz < 0 ? Math.hypot(b.vx, b.vy) / -b.vz : 99), 0), foes: () => enemies.map(e => ({ k: e.kind, hp: e.hp, max: e.max })), give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
+window.__rw = { state, player, renderer, input, pad, SECTORS, DIFFS, LIM, CORR, world, en: () => enemies.filter(e => e.alive && e.contact).map(e => [e.mesh.position.x, e.mesh.position.y, e.mesh.position.z, e.vel.x, e.vel.y, e.vel.z, e.r]), sim: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); }, eb: () => ebullets.map(b => [b.m.position.x, b.m.position.y, b.m.position.z, b.vx, b.vy, b.vz, state.time - b.t0]), side: () => bullets.reduce((m, b) => Math.max(m, b.vz < 0 ? Math.hypot(b.vx, b.vy) / -b.vz : 99), 0), foes: () => enemies.map(e => ({ k: e.kind, hp: e.hp, max: e.max })), give: (w, lvl) => { player.owned[w] = true; player.weapon = w; if (lvl) player.power = lvl; }, kinds: () => enemies.reduce((m, e) => { m[e.kind] = (m[e.kind] || 0) + 1; return m; }, {}), step: s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); renderer.render(scene, camera); }, hit: n => enemies.slice().forEach(e => damage(e, n)), count: () => ({ enemies: enemies.length, ebullets: ebullets.length, world: world.children.length, solids: solids.length, parts: parts.length }), startSector: i => { AU.init(); state.mode = 'starting'; startSector(i); }, skipTo: t => { state.stageT = t; while (state.tlI < state.tl.length && state.tl[state.tlI][0] < t) state.tlI++; } };
 requestAnimationFrame(frame);
 })();
 </script>

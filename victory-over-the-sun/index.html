@@ -141,17 +141,19 @@ body.playing #gl{cursor:none}
       <b>Bomb</b><span>Right-click, or X</span>
       <b>Speed</b><span>Shift to boost, Z to brake</span>
       <b>Guns</b><span>R or mouse wheel switches the guns you have picked up</span>
-      <b>Pad</b><span>Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · I flips up/down</span>
+      <b>Pad</b><span>Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · I flips up/down · [ and ] set stick sensitivity</span>
       <b>Other</b><span>P pause · M mute · F fullscreen · left / right here picks difficulty</span>
     </div>
     <div class="hi" id="hi"></div>
+    <div class="hi" id="padstat"></div>
   </div>
 </section>
 
 <section class="ov" id="pause" hidden>
   <div class="poster">
     <div class="t1">ПАУЗА</div>
-    <div class="sub">Paused</div>
+    <div class="sub">Paused · click Resume or press any controller button</div>
+    <div class="hi" id="padstat2"></div>
     <div class="row"><button class="go" id="resume" type="button">Resume</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
   </div>
 </section>
@@ -1321,6 +1323,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && state.mode !== 'title' && state.mode !== 'over' && state.mode !== 'win' && !state.paused) e.preventDefault();
   if (e.repeat) return; keys[c] = true;
   if (c === 'KeyM') AU.toggleMute();
+  if (c === 'BracketLeft') setSens(-0.1); if (c === 'BracketRight') setSens(0.1);
   if (c === 'KeyI') { pad.invert = !pad.invert; try { localStorage.setItem('redwedge.invertY', pad.invert ? '1' : '0'); } catch (err) {} hint('Controller up/down ' + (pad.invert ? 'inverted · push forward to dive' : 'normal · push forward to climb'), 3); }
   if (c === 'KeyF') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (err) {} }
   if (state.mode === 'title' && (c === 'ArrowLeft' || c === 'ArrowRight')) { cycleDiff(c === 'ArrowRight' ? 1 : -1); return; }
@@ -1358,17 +1361,35 @@ function rumble(strength, ms) {
   try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.vibrationActuator && g.vibrationActuator.playEffect) {
     const p = g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
 }
+function padStatus(txt) { if (pad.stat !== txt) { pad.stat = txt; $('padstat').textContent = txt; $('padstat2').textContent = txt; } }
+pad.sens = 0.8; try { const v = +localStorage.getItem('redwedge.sens'); if (v >= 0.3 && v <= 1.6) pad.sens = v; } catch (e) {}
+function setSens(d) { pad.sens = clamp(Math.round((pad.sens + d) * 10) / 10, 0.3, 1.6); try { localStorage.setItem('redwedge.sens', String(pad.sens)); } catch (e) {} hint('Stick sensitivity ' + Math.round(pad.sens * 100) + '%', 1.6); }
+const stickCurve = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);   // small movements near the centre stay small; full deflection is still full speed
 function pollPad() {
-  let gp = null;
-  try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.axes.length >= 2 && g.buttons.length) { gp = g; break; } } catch (e) {}
+  let gp = null, blocked = false;
+  try {
+    // several devices can show up at once (a dongle may list a phantom one), so follow whichever was touched last
+    const l = navigator.getGamepads ? navigator.getGamepads() : [], cands = [];
+    for (const g of l) if (g && g.connected && g.axes.length >= 2 && g.buttons.length) { cands.push(g);
+      if (g.buttons.some(b => b.pressed || b.value > 0.45) || Math.abs(g.axes[0]) > 0.5 || Math.abs(g.axes[1]) > 0.5) pad.last = g.index; }
+    gp = cands.find(g => g.index === pad.last) || cands[0] || null;
+  } catch (e) { blocked = true; }
   pad.on = !!gp;
+  if (!gp) padStatus(!navigator.getGamepads ? 'Controller · this browser has no controller support'
+    : blocked ? 'Controller · blocked in this frame. Open the game at its own address to use one'
+    : 'Controller · none seen yet. Press any button on it: the browser hides it until you do');
   if (!gp) { pad.x = pad.y = 0; pad.fire = pad.boost = pad.brake = false; pad.prev = []; return; }
   const std = gp.mapping === 'standard', dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.45));
   const now = gp.buttons.map((b, i) => down(i)), hit = i => now[i] && !pad.prev[i];
-  let x = dz(gp.axes[0] || 0), y = dz(gp.axes[1] || 0);
+  let x = stickCurve(dz(gp.axes[0] || 0)), y = stickCurve(dz(gp.axes[1] || 0));
   if (std) { if (now[14]) x = -1; if (now[15]) x = 1; if (now[12]) y = -1; if (now[13]) y = 1; }
   pad.x = x; pad.y = y;
+  // live readout on the title and pause screens, so it is plain whether input is arriving
+  const tNow = performance.now(); if (gp.timestamp !== pad.ts || x || y || now.some(v => v)) { pad.ts = gp.timestamp; pad.seenAt = tNow; }
+  const idle = Math.round((tNow - (pad.seenAt || tNow)) / 1000), live = state.mode === 'title' || state.paused;
+  padStatus('Controller · ' + (gp.id.replace(/\s*\(.*$/, '').slice(0, 40) || 'connected') + (live ? ' · stick ' + x.toFixed(1) + ', ' + y.toFixed(1) + ' · buttons ' + (now.map((v, i) => v ? i : -1).filter(i => i >= 0).join(' ') || 'none') : '')
+    + (idle >= 5 ? ' · no input for ' + idle + 's' : ' · ready'));
   const sx = x > 0.6 ? 1 : x < -0.6 ? -1 : 0; if (state.mode === 'title' && sx && sx !== pad.psx) cycleDiff(sx); pad.psx = sx;   // left / right on the title screen picks the difficulty
   // standard pads: A / right trigger fire, B or X bomb, bumpers roll, Y boost, left trigger brake, Start pause.
   // other sticks and pads: button 1 (trigger) fires, 2 bombs, 3 and 4 roll, 5 boosts, 6 brakes.
@@ -1381,14 +1402,15 @@ function pollPad() {
   if (state.mode === 'title') { if (anyHit(M_.fire) || anyHit(M_.start)) startGame(); }
   else if (state.mode === 'over') { if (anyHit(M_.fire) || anyHit(M_.start)) $('retry').click(); }
   else if (state.mode === 'win') { if (anyHit(M_.fire) || anyHit(M_.start)) toTitle(); }
-  else if (state.paused) { if (anyHit(M_.start) || anyHit(M_.fire)) setPause(false); }
+  else if (state.paused) { if (now.some((v, i) => v && !pad.prev[i])) setPause(false); }   // any button resumes
   else {
     if (anyHit(M_.start)) setPause(true);
     if (anyHit(M_.rl)) roll(-1); if (anyHit(M_.rr)) roll(1); if (anyHit(M_.bomb)) bomb(); if (anyHit(M_.gun)) cycleWeapon(1);
   }
   pad.prev = now;
 }
-addEventListener('gamepadconnected', () => { pad.id = ''; });
+addEventListener('gamepadconnected', e => { pad.id = ''; if (e.gamepad) pad.last = e.gamepad.index; });
+addEventListener('gamepaddisconnected', () => { pad.id = ''; });
 
 /* ================= update ================= */
 const bulletGeo = G.box;
@@ -1478,7 +1500,7 @@ function updatePlayer(dt) {
   const gx = pad.x, gy = pad.invert ? pad.y : -pad.y;
   if (!playing) { P.ax = Math.sin(state.time * 0.5) * 5 + 3; P.ay = Math.sin(state.time * 0.8) * 2.2 - 0.5; }
   else if (kx || ky) { input.mouse = false; P.ax = P.x + kx * 3.4; P.ay = P.y + ky * 3; }
-  else if (gx || gy) { input.mouse = false; P.ax = P.x + gx * 3.8; P.ay = P.y + gy * 3.3; }
+  else if (gx || gy) { input.mouse = false; P.ax = P.x + gx * 3.8 * pad.sens; P.ay = P.y + gy * 3.3 * pad.sens; }
   else if (input.mouse) { P.ax = input.mx * LIM.x * 1.6; P.ay = input.my * (LIM.y1 - LIM.y0) * 0.8 + 0.25; }
   else { P.ax = P.x; P.ay = P.y; }
   if (P.roll > 0) P.ax += P.rollDir * 26 * dt * (input.mouse ? 0 : 1);

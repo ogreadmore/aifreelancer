@@ -151,7 +151,8 @@ body.light #touch button{background:rgba(233,227,208,.5)}
     <div class="t1 ttl">ПОБЕДА</div>
     <div class="t2 ttl">НАД СОЛНЦЕМ</div>
     <div class="t3">VICTORY OVER THE SUN</div>
-    <div class="row"><button class="go" id="start" type="button">Begin flight</button><button class="go alt" id="opts1" type="button">Settings</button></div>
+    <div class="row"><button class="go" id="start" type="button">Begin flight</button><button class="go alt" id="opts1" type="button">Settings</button><button class="go alt" id="snd1" type="button">Sound · on</button></div>
+    <div class="hi" id="sndhint1" aria-live="polite"></div>
     <div class="secsel" id="diffsel"></div>
     <div class="secsel" id="secsel"></div>
     <div class="keys">
@@ -175,7 +176,8 @@ body.light #touch button{background:rgba(233,227,208,.5)}
     <div class="t1">ПАУЗА</div>
     <div class="sub">Paused · click Resume or press any controller button</div>
     <div class="hi" id="padstat2"></div>
-    <div class="row"><button class="go" id="resume" type="button">Resume</button><button class="go alt" id="opts2" type="button">Settings</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
+    <div class="row"><button class="go" id="resume" type="button">Resume</button><button class="go alt" id="opts2" type="button">Settings</button><button class="go alt" id="snd2" type="button">Sound · on</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
+    <div class="hi" id="sndhint2" aria-live="polite"></div>
   </div>
 </section>
 
@@ -247,7 +249,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const RM0 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* player options, kept in this browser */
-const opts = { music: 70, sfx: 70, shake: true, auto: true };
+const opts = { music: 70, sfx: 70, shake: true, auto: true, mute: false, loud: false };   // loud: play even when an iPhone is on silent
+const CAN_LOUD = !!navigator.audioSession && navigator.maxTouchPoints > 0;   // only phones and tablets that mute web games on silent offer the choice
 try { const o = JSON.parse(localStorage.getItem('redwedge.opts') || '{}'); for (const k in opts) if (typeof o[k] === typeof opts[k]) opts[k] = o[k]; } catch (e) {}
 let RM = RM0 || !opts.shake;   // true when the screen should not shake
 
@@ -355,7 +358,7 @@ function after(d, fn) { state.timers.push({ t: state.time + d, fn }); }
 const AU = (() => {
   /* A small synth and step sequencer. Every sector has its own theme: warm detuned pads, a pulsing bass, an echoing arpeggio and a
      wistful lead over 80s drums. Themes build in layers each time round, and tighten up when a boss arrives. */
-  let ac = null, G = null, timer = null, step = 0, nextT = 0, cur = null, muted = false, bossMode = false, mv = 0.7, sv = 0.7;
+  let ac = null, G = null, timer = null, step = 0, nextT = 0, cur = null, muted = false, held = false, loud = false, bossMode = false, mv = 0.7, sv = 0.7;
   const bad = [], NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const pc = (l, acc) => NOTE[l] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0);
   const midiOf = s => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); return 12 * (+m[3] + 1) + pc(m[1], m[2]); };
@@ -459,10 +462,16 @@ const AU = (() => {
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
     while (nextT < ac.currentTime + 0.18) { try { playStep(G, cur, step, nextT, spb, bossMode); } catch (e) {} step++; nextT += spb; }
   }
+  // iPhones leave the sound engine asleep ('suspended', or 'interrupted' after a call or a trip to another app) until a tap asks for it
+  function wake() { if (!ac || held || ac.state === 'running' || ac.state === 'closed') return; try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  // An iPhone on silent mutes web games. The game goes along with that unless the player asks for sound anyway (the Sound button).
+  function session() { try { if (navigator.audioSession) navigator.audioSession.type = loud ? 'playback' : 'auto'; } catch (e) {} }
   function init() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { wake(); return; }
+    session();
     try { const A = window.AudioContext || window.webkitAudioContext; ac = new A(); } catch (e) { ac = null; return; }
     G = build(ac); G.master.gain.value = muted ? 0 : 0.85; G.music.gain.value = 0.86 * mv; G.sfx.gain.value = 0.86 * sv; if (!timer) timer = setInterval(tick, 40);
+    wake();
   }
   /* ---- sound effects, from the same synth ---- */
   const SFX = {
@@ -489,8 +498,10 @@ const AU = (() => {
     sfx(name, v = 1) { if (!ac || muted || ac.state !== 'running') return; try { SFX[name](G, ac.currentTime + 0.005, v); } catch (e) {} },
     song(i) { bossMode = false; setSong(i == null ? null : SONGS[i]); if (i != null) this.sfx('radio'); },
     boss(on) { bossMode = on; if (on && cur && cur.bossSong) setSong(cur.bossSong); },
-    toggleMute() { muted = !muted; if (ac) G.master.gain.value = muted ? 0 : 0.85; return muted; },
-    hold(on) { if (!ac) return; try { on ? ac.suspend() : ac.resume(); } catch (e) {} },
+    mute(on) { muted = !!on; if (ac) G.master.gain.value = muted ? 0 : 0.85; },
+    loud(on) { loud = !!on; session(); },
+    wake,
+    hold(on) { held = on; if (!ac) return; try { on ? ac.suspend() : wake(); } catch (e) {} },
     // test hook: render a stretch of a theme off-line and report its level, so a silent or clipping track is caught without ears
     async test(i, secs, boss, fromLoop) {
       const s = i === 'tralala' ? SONGS[6].bossSong : SONGS[i], sr = 22050, off = new OfflineAudioContext(2, Math.floor(sr * secs), sr), g = build(off), spb = 60 / s.bpm / 4; let n = 0, errs = 0;
@@ -1516,7 +1527,7 @@ addEventListener('keydown', e => {
   const c = e.code;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && state.mode !== 'title' && state.mode !== 'over' && state.mode !== 'win' && !state.paused) e.preventDefault();
   if (e.repeat) return; keys[c] = true;
-  if (c === 'KeyM') AU.toggleMute();
+  if (c === 'KeyM') { opts.mute = !opts.mute; saveOpts(); applyOpts(); }
   if (c === 'BracketLeft') setSens(-0.1); if (c === 'BracketRight') setSens(0.1);
   if (c === 'KeyI') { pad.invert = !pad.invert; try { localStorage.setItem('redwedge.invertY', pad.invert ? '1' : '0'); } catch (err) {} hint('Controller up/down ' + (pad.invert ? 'inverted · push forward to dive' : 'normal · push forward to climb'), 3); }
   if (c === 'KeyF') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (err) {} }
@@ -1554,7 +1565,18 @@ function syncOpts() {
   $('o-music').value = opts.music; $('o-music-v').textContent = opts.music + '%'; $('o-sfx').value = opts.sfx; $('o-sfx-v').textContent = opts.sfx + '%';
   const sn = Math.round(pad.sens * 100); $('o-sens').value = sn; $('o-sens-v').textContent = sn + '%'; $('o-invert').checked = pad.invert; $('o-shake').checked = opts.shake; $('o-auto').checked = opts.auto;
 }
-function applyOpts() { AU.vol(opts.music / 100, opts.sfx / 100); RM = RM0 || !opts.shake; }
+function applyOpts() { AU.vol(opts.music / 100, opts.sfx / 100); AU.mute(opts.mute); AU.loud(opts.loud && CAN_LOUD); RM = RM0 || !opts.shake; syncSound(); }
+function saveOpts() { try { localStorage.setItem('redwedge.opts', JSON.stringify(opts)); } catch (err) {} }
+/* the Sound button, on the title and pause screens: on → (on, even on silent, where the phone has a silent mode to respect) → off */
+function syncSound() {
+  const loud = opts.loud && CAN_LOUD, label = opts.mute ? 'Sound · off' : loud ? 'Sound · on, even on silent' : 'Sound · on';
+  const hint = opts.mute || !CAN_LOUD ? '' : loud ? 'Playing even in silent mode.' : 'Hear nothing? Silent mode may be on. Tap Sound to play anyway.';
+  $('snd1').textContent = $('snd2').textContent = label; $('sndhint1').textContent = $('sndhint2').textContent = hint;
+}
+function stepSound() {
+  if (opts.mute) { opts.mute = false; opts.loud = false; } else if (CAN_LOUD && !opts.loud) opts.loud = true; else { opts.mute = true; opts.loud = false; }
+  saveOpts(); applyOpts(); AU.init(); if (!opts.mute) setTimeout(() => AU.sfx('pickup'), 120);   // a chime, so the player can hear that it worked
+}
 let optsFrom = 'title';
 function openOpts(from) { optsFrom = from; syncOpts(); $(from).hidden = true; $('settings').hidden = false; $('o-music').focus(); }
 function closeOpts() { if ($('settings').hidden) return; $('settings').hidden = true; $(optsFrom).hidden = false; $(optsFrom === 'pause' ? 'resume' : 'start').focus(); }
@@ -1564,6 +1586,7 @@ $('optform').addEventListener('input', e => {
   try { localStorage.setItem('redwedge.opts', JSON.stringify(opts)); localStorage.setItem('redwedge.sens', String(pad.sens)); localStorage.setItem('redwedge.invertY', pad.invert ? '1' : '0'); } catch (err) {}
   applyOpts(); syncOpts(); if (e.target && e.target.id === 'o-sfx') { AU.init(); AU.sfx('pickup'); }
 });
+$('snd1').addEventListener('click', stepSound); $('snd2').addEventListener('click', stepSound);
 $('opts1').addEventListener('click', () => openOpts('title'));
 $('opts2').addEventListener('click', () => openOpts('pause'));
 $('optsdone').addEventListener('click', closeOpts);
@@ -1572,6 +1595,8 @@ $('cardgo').addEventListener('click', cardGo);
 applyOpts();
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 $('start').addEventListener('click', () => startGame(0));
+// any finished tap, click or key press re-wakes the sound if the phone put it to sleep (a touch that has only just landed doesn't count on iPhone)
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, () => AU.wake(), { capture: true, passive: true }));
 addEventListener('wheel', e => { if (state.mode === 'play' && !state.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 $('resume').addEventListener('click', () => setPause(false));
 $('quit').addEventListener('click', () => { saveHi(); toTitle(); });

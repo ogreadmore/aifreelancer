@@ -9,7 +9,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Victory Over the Sun">
 <meta property="og:description" content="A 3D rail shooter flown through Russian constructivist and suprematist art. Seven sectors, seven bosses, four guns. Plays in the browser with mouse, keyboard, touch or a game controller.">
-<meta name="twitter:card" content="summary">
+<!-- the picture shown when a link to the game is shared: share.png sits beside this file on the site, and these addresses must be absolute -->
+<meta property="og:url" content="https://aifreelancer.co/victory-over-the-sun/">
+<meta property="og:image" content="https://aifreelancer.co/victory-over-the-sun/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The game's title, Victory Over the Sun, in Russian and English, beside a red wedge-shaped ship flying at a white circle ringed with pink shots, on a black field of coloured shapes.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://aifreelancer.co/victory-over-the-sun/share.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230d0d0f'/%3E%3Ccircle cx='42' cy='30' r='16' fill='%23e9e3d0'/%3E%3Cpath d='M3 52 46 31 9 10z' fill='%23d8261c'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Victory Over the Sun is a 3D on-rails flying shooter set inside Russian constructivist and suprematist art. You steer a red wedge through seven sectors, from a dark void of floating coloured planes through paper architecture, line constructions, textile patterns, a film-strip world and a night city of lattice towers to the sun itself. You pick up four guns, shoot circles, squares, letters and crosses, and fight a boss in each sector. Rail shooter, arcade flight game, abstract art game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,6 +142,8 @@ body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch b
 .go:focus-visible{outline:3px solid var(--paper);outline-offset:4px}
 .go.alt{background:var(--paper)}
 .go:disabled{opacity:.55;cursor:default}
+/* the highlight a controller moves through the menus: two tones, so it shows on any background */
+.padnav .ov .padsel{outline:4px solid var(--yellow);outline-offset:3px;box-shadow:0 0 0 9px var(--ink)}
 /* hover colours only where there is a pointer that hovers: on a touch screen they stuck to the last button tapped */
 @media (hover:hover){ .go:hover:not(:disabled){background:var(--paper)} .go.alt:hover{background:var(--yellow)} .secsel button:hover:not(:disabled):not(.on){background:var(--yellow)} }
 .keys{margin-top:26px;display:grid;grid-template-columns:auto auto;gap:4px 0;font-size:15px;background:var(--ink);padding:12px 14px;color:var(--paper)}
@@ -223,7 +232,7 @@ body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch b
       <b class="kb">Speed</b><span class="kb">Shift to boost, Z to brake</span>
       <b class="kb">Guns</b><span class="kb">R or mouse wheel switches the guns you have picked up</span>
       <b class="tch">Touch</b><span class="tch wide">Drag anywhere to fly · the gun fires by itself · a roll deflects enemy shots · Swap gun appears once you pick up a second gun</span>
-      <b>Pad</b><span class="wide">Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · I flips up/down · [ and ] set stick sensitivity</span>
+      <b>Pad</b><span class="wide">Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · Start pauses · in the menus the stick or D-pad moves the highlight, A chooses, B goes back</span>
       <b class="kb">Other</b><span class="kb wide">P pause · M mute · F fullscreen · left / right here picks difficulty</span>
     </div>
     <div class="hi" id="hi"></div>
@@ -234,7 +243,7 @@ body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch b
 <section class="ov" id="pause" hidden>
   <div class="poster">
     <div class="head"><div class="t1" lang="ru">ПАУЗА</div></div>
-    <div class="sub">Paused · choose Resume or press any controller button</div>
+    <div class="sub">Paused · choose Resume, or press Start on a controller</div>
     <div class="hi" id="padstat2"></div>
     <div class="row"><button class="go" id="resume" type="button">Resume</button><button class="go alt" id="opts2" type="button">Settings</button><button class="go alt" id="snd2" type="button">Sound · on</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
     <div class="hi" id="sndhint2" aria-live="polite"></div>
@@ -417,8 +426,9 @@ const diff = () => DIFFS[state.diff] || DIFFS.comp;
 function setDiff(k) { if (!DIFFS[k] || state.mode !== 'title') return; state.diff = k; try { localStorage.setItem('redwedge.diff', k); } catch (e) {} renderDiff(); }
 function cycleDiff(d) { setDiff(DORDER[clamp(DORDER.indexOf(state.diff) + d, 0, 3)]); }
 function renderDiff() {
-  const el = $('diffsel'); el.innerHTML = ''; const lab = document.createElement('span'); lab.textContent = 'Difficulty'; el.appendChild(lab);
+  const el = $('diffsel'), had = el.contains(document.activeElement); el.innerHTML = ''; const lab = document.createElement('span'); lab.textContent = 'Difficulty'; el.appendChild(lab);
   for (const k of DORDER) { const b = document.createElement('button'); b.type = 'button'; b.textContent = DIFFS[k].ru + ' · ' + DIFFS[k].en; if (k === state.diff) { b.className = 'on'; b.setAttribute('aria-pressed', 'true'); } b.addEventListener('click', () => setDiff(k)); el.appendChild(b); }
+  if (had) { const on = el.querySelector('button.on'); if (on) on.focus(); }   // the buttons are rebuilt: keep the keyboard or controller highlight on the chosen one
 }
 function after(d, fn) { state.timers.push({ t: state.time + d, fn }); }
 
@@ -1937,7 +1947,7 @@ function pollPad() {
   if (!gp) padStatus(!navigator.getGamepads ? 'Controller · this browser has no controller support'
     : blocked ? 'Controller · blocked in this frame. Open the game at its own address to use one'
     : 'Controller · none seen yet. Press any button on it: the browser hides it until you do');
-  if (!gp) { pad.x = pad.y = 0; pad.fire = pad.boost = pad.brake = false; pad.prev = []; return; }
+  if (!gp) { pad.x = pad.y = 0; pad.fire = pad.boost = pad.brake = false; pad.prev = []; if (padSel) { document.body.classList.remove('padnav'); padMark(null); } return; }
   const std = gp.mapping === 'standard', dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
   const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.45));
   const now = gp.buttons.map((b, i) => down(i)), hit = i => now[i] && !pad.prev[i];
@@ -1949,7 +1959,6 @@ function pollPad() {
   const idle = Math.round((tNow - (pad.seenAt || tNow)) / 1000), live = state.mode === 'title' || state.paused;
   padStatus('Controller · ' + (gp.id.replace(/\s*\(.*$/, '').slice(0, 40) || 'connected') + (live ? ' · stick ' + x.toFixed(1) + ', ' + y.toFixed(1) + ' · buttons ' + (now.map((v, i) => v ? i : -1).filter(i => i >= 0).join(' ') || 'none') : '')
     + (idle >= 5 ? ' · no input for ' + idle + 's' : ' · ready'));
-  const sx = x > 0.6 ? 1 : x < -0.6 ? -1 : 0; if (state.mode === 'title' && $('settings').hidden && sx && sx !== pad.psx) cycleDiff(sx); pad.psx = sx;   // left / right on the title screen picks the difficulty
   // standard pads: A / right trigger fire, B or X bomb, bumpers roll, Y boost, left trigger brake, Start pause.
   // other sticks and pads: button 1 (trigger) fires, 2 bombs, 3 and 4 roll, 5 boosts, 6 brakes.
   const M_ = std ? { fire: [0, 7], bomb: [1], rl: [4], rr: [5], boost: [2], brake: [6], gun: [3], start: [9] }
@@ -1958,18 +1967,60 @@ function pollPad() {
   pad.fire = any(M_.fire); pad.boost = any(M_.boost); pad.brake = any(M_.brake);
   if (pad.id !== gp.id) { pad.id = gp.id; if (state.mode === 'play') hint(std ? 'Controller ready · stick to fly · A or right trigger fires · bumpers roll · B bombs · Y switches guns' : 'Controller ready · stick to fly · button 1 fires · 2 bombs · 3 and 4 roll · 7 switches guns', 6); }
   if (now.some((v, i) => v && !pad.prev[i])) AU.init();
-  if (!$('settings').hidden) { if (anyHit(M_.bomb) || anyHit(M_.start)) closeOpts(); pad.prev = now; return; }   // B or Start closes the settings
-  if (state.mode === 'clear' && !$('card').hidden) { if (anyHit(M_.fire) || anyHit(M_.start)) cardGo(); pad.prev = now; return; }
-  if (state.mode === 'title') { if (anyHit(M_.fire) || anyHit(M_.start)) startGame(); }
-  else if (state.mode === 'over') { if (anyHit(M_.fire) || anyHit(M_.start)) $('retry').click(); }
-  else if (state.mode === 'win') { if (anyHit(M_.fire) || anyHit(M_.start)) toTitle(); }
-  else if (state.paused) { if (now.some((v, i) => v && !pad.prev[i])) setPause(false); }   // any button resumes
-  else {
+  const menu = state.mode === 'starting' ? null : menuOnScreen();
+  if (menu) padMenu(menu, x, y, anyHit(M_.fire), anyHit(M_.bomb), anyHit(M_.start), anyHit(M_.rl), anyHit(M_.rr), tNow); else padMark(null);
+  if (!menu && state.mode === 'play' && !state.paused) {
     if (anyHit(M_.start)) setPause(true);
     if (anyHit(M_.rl)) roll(-1); if (anyHit(M_.rr)) roll(1); if (anyHit(M_.bomb)) bomb(); if (anyHit(M_.gun)) cycleWeapon(1);
   }
   pad.prev = now;
 }
+/* ---- a controller in the menus ----
+   The stick or D-pad moves a highlight from control to control (to whichever lies nearest in that direction). A or the trigger presses
+   the highlighted control, B goes back, and Start does the screen's main thing (begin, resume, continue, retry). On a slider, left and
+   right change its value. On the title screen the bumpers step through the difficulty levels.
+   Until the highlight has been moved, A also does the main thing, so a button left selected by an earlier mouse click cannot be pressed unseen. */
+const PAD_HOME = { title: 'start', pause: 'resume', settings: 'o-music', card: 'cardgo', over: 'retry', win: 'again' };
+function menuOnScreen() { for (const id of ['settings', 'card', 'pause', 'over', 'win', 'title']) { const el = $(id); if (!el.hidden) return el; } return null; }
+function padFocus(el) { if (!el) return; document.body.classList.add('padnav'); try { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+// The highlight is a mark of the game's own (class padsel), not the browser's focus ring: a browser stops drawing focus rings when its window is not the active one.
+let padSel = null;
+function padMark(el) { if (padSel === el) return; if (padSel) padSel.classList.remove('padsel'); padSel = el; if (el) el.classList.add('padsel'); }
+function padMenu(menu, x, y, ok, back, start, lb, rb, tNow) {
+  const els = [...menu.querySelectorAll('button, input')].filter(el => !el.disabled && el.offsetParent !== null), shown = document.body.classList.contains('padnav');
+  let cur = document.activeElement; if (!els.includes(cur)) cur = null;
+  const main = () => { const id = menu.id; if (id === 'title') startGame(); else if (id === 'pause') setPause(false); else if (id === 'card') cardGo(); else if (id === 'over') $('retry').click(); else if (id === 'win') { if (state.mode === 'win') toTitle(); } else closeOpts(); };
+  // one step for each push of the stick, then repeating while it is held
+  const wide = Math.abs(x) > Math.abs(y), dx = wide ? (x > 0.6 ? 1 : x < -0.6 ? -1 : 0) : 0, dy = wide ? 0 : (y > 0.6 ? 1 : y < -0.6 ? -1 : 0), dir = dx + ',' + dy;
+  let step = false; if (dir !== pad.mdir) { pad.mdir = dir; pad.mrep = tNow + 380; step = !!(dx || dy); } else if ((dx || dy) && tNow >= pad.mrep) { pad.mrep = tNow + 130; step = true; }
+  if (step) {
+    if (!cur) padFocus($(PAD_HOME[menu.id]) || els[0]);
+    else if (dx && cur.type === 'range' && shown) { if (dx > 0) cur.stepUp(); else cur.stepDown(); cur.dispatchEvent(new Event('input', { bubbles: true })); }
+    else {
+      // left and right follow reading order, so a row of buttons that wraps carries on at the next line; up and down go to whatever is nearest above or below
+      let best = null, bs = 1e9;
+      if (dx) best = els[els.indexOf(cur) + dx] || null;
+      else {
+        // measured where the page laid things out, before the poster's tilt: on the slanted poster the right-hand end of a row sits higher than its left
+        const at = el => { let x = el.offsetWidth / 2, y = el.offsetHeight / 2; for (let e = el; e && e !== menu; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
+        const [ax, ay] = at(cur);
+        for (const el of els) {
+          if (el === cur) continue; const [bx, by] = at(el), along = (by - ay) * dy, across = Math.abs(bx - ax);
+          if (along < 4) continue; const s = along + across * 2.5; if (s < bs) { bs = s; best = el; }
+        }
+      }
+      padFocus(best || cur);
+    }
+  }
+  if (ok) { if (cur && shown) { if (cur.type !== 'range') cur.click(); } else main(); }
+  else if (start) main();
+  else if (back) { if (menu.id === 'settings') closeOpts(); else if (menu.id === 'pause') setPause(false); }
+  if (menu.id === 'title') { if (lb) cycleDiff(-1); if (rb) cycleDiff(1); }
+  // the mark follows whatever is selected now (a press may have opened another screen, or rebuilt the difficulty buttons)
+  const f = document.activeElement; padMark(document.body.classList.contains('padnav') && f && f !== document.body && f.closest && f.closest('.ov') ? f : null);
+}
+// the highlight belongs to the controller: a click, a tap or a key puts it away again
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { document.body.classList.remove('padnav'); padMark(null); }, true);
 addEventListener('gamepadconnected', e => { pad.id = ''; if (e.gamepad) pad.last = e.gamepad.index; });
 // a controller that drops out while it is being used (a flat battery, say) pauses the game; one that was lying idle does not
 addEventListener('gamepaddisconnected', () => { const inUse = pad.on && performance.now() - (pad.seenAt || -1e9) < 5000; pad.id = ''; if (inUse && state.mode === 'play' && !state.paused) setPause(true); });

@@ -73,11 +73,16 @@ body.playing #gl{cursor:none}
 #bossbar .lbl{font-size:13px;white-space:nowrap}
 #bossbar .bar::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,transparent calc(33.33% - 1px),var(--hud) calc(33.33% - 1px),var(--hud) calc(33.33% + 1px),transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),var(--hud) calc(66.66% - 1px),var(--hud) calc(66.66% + 1px),transparent calc(66.66% + 1px))}
 #bossbar.hitf .bar{box-shadow:0 0 0 2px var(--yellow);border-color:var(--yellow)}
-#touch{position:fixed;right:calc(12px + var(--sar));bottom:calc(74px + var(--sab));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* The touch buttons. Each has a named place, so it keeps it whichever of the others are showing. On a tall screen they stack two
+   wide with the speed pair on top; a phone on its side has no height to spare, so there the speed pair is a third column instead.
+   Either way the older buttons stay where they were before the speed pair was added. */
+#touch{position:fixed;right:calc(12px + var(--sar));bottom:calc(74px + var(--sab));display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"boost brake" "rl rr" "bomb gun" "pause pause";gap:8px}
 #touch[hidden]{display:none}
+#touch [data-a=boost]{grid-area:boost} #touch [data-a=brake]{grid-area:brake} #touch [data-a=rl]{grid-area:rl} #touch [data-a=rr]{grid-area:rr} #touch [data-a=bomb]{grid-area:bomb} #touch [data-a=gun]{grid-area:gun} #touch [data-a=pause]{grid-area:pause}
 #touch button{font-family:var(--display);font-size:13px;text-transform:uppercase;min-width:78px;padding:15px 6px;border:2px solid var(--hud);background:rgba(13,13,15,.35);color:var(--hud);touch-action:none}
 body.light #touch button{background:rgba(233,227,208,.5)}
-#touch .wide{grid-column:1 / 3}
+#touch button.on,body.light #touch button.on{background:var(--hud);color:var(--hud-anti)}   /* Boost or Brake, for as long as a finger holds it */
+#touch #tgun[hidden]{display:block;visibility:hidden}   /* Swap gun keeps its room before it shows: it has the widest label, and the columns used to widen under the thumb when it appeared */
 .opts{grid-template-columns:auto 1fr;gap:10px 0;align-items:center}
 .opts input[type=range]{width:min(210px,44vw);accent-color:var(--red);vertical-align:middle}
 .opts input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);vertical-align:middle;margin:0 8px 0 0}
@@ -99,6 +104,23 @@ body.light #touch button{background:rgba(233,227,208,.5)}
 #hint{position:fixed;left:50%;bottom:calc(104px + var(--sab));transform:translateX(-50%);width:max-content;max-width:min(92vw,760px);font-family:var(--body);font-size:15px;letter-spacing:.08em;color:var(--hud);background:transparent;opacity:0;transition:opacity .6s;pointer-events:none;text-align:center;text-wrap:balance;padding:0 12px;text-transform:uppercase}
 #hint.on{opacity:.9}
 body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch buttons up, the hint moves to the top, clear of them */
+/* A phone on its side: the buttons go three wide, and the right of the screen is theirs from the sector name down. So the hint line
+   moves under the score on the left, where it used to run across the middle of the picture and under the buttons. */
+@media (orientation:landscape) and (max-height:520px){
+  #touch{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"boost rl rr" "brake bomb gun" "pause pause pause"}
+  body.touch #hint{top:calc(108px + var(--sat));left:calc(20px + var(--sal));transform:none;padding:0;text-align:left;max-width:calc(100vw - 330px - var(--sal) - var(--sar))}
+}
+/* The smallest of them: slightly smaller buttons, and the boss's bar (on its own row at this width) goes left with the hint under it,
+   where it used to run under the buttons too. */
+@media (orientation:landscape) and (max-height:520px) and (max-width:720px){
+  #touch button{font-size:12px;padding:15px 3px}
+  body.touch #bossbar{top:calc(108px + var(--sat));left:calc(20px + var(--sal));transform:none;align-items:flex-start;width:calc(100vw - 302px - var(--sal) - var(--sar))}
+  body.touch #bossbar .lbl{letter-spacing:.06em}
+  body.touch #hint{top:calc(152px + var(--sat));max-width:calc(100vw - 302px - var(--sal) - var(--sar))}
+}
+/* very little height: shorter buttons, so the top row stays clear of the sector name */
+@media (orientation:landscape) and (max-height:340px){ #touch button{padding-top:12px;padding-bottom:12px} }
+@media (orientation:portrait) and (max-height:500px){ #touch button{padding-top:11px;padding-bottom:11px} }
 
 /* ---------- banner, flash, wipe ---------- */
 #banner{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s}
@@ -231,8 +253,8 @@ body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch b
       <b class="kb">Bomb</b><span class="kb">Right-click, or X</span>
       <b class="kb">Speed</b><span class="kb">Shift to boost, Z to brake</span>
       <b class="kb">Guns</b><span class="kb">R or mouse wheel switches the guns you have picked up</span>
-      <b class="tch">Touch</b><span class="tch wide">Drag anywhere to fly · the gun fires by itself · a roll deflects enemy shots · Swap gun appears once you pick up a second gun</span>
-      <b>Pad</b><span class="wide">Stick flies · A or trigger fires · bumpers roll · B bombs · Y switches guns · Start pauses · in the menus the stick or D-pad moves the highlight, A chooses, B goes back</span>
+      <b class="tch">Touch</b><span class="tch wide">Drag anywhere to fly · the gun fires by itself · a roll deflects enemy shots · hold Boost or Brake to change speed · Swap gun appears once you pick up a second gun</span>
+      <b>Pad</b><span class="wide">Stick flies · A or trigger fires · bumpers roll · B bombs · X boosts · left trigger brakes · Y switches guns · Start pauses · in the menus the stick or D-pad moves the highlight, A chooses, B goes back</span>
       <b class="kb">Other</b><span class="kb wide">P pause · M mute · F fullscreen · left / right here picks difficulty</span>
     </div>
     <div class="hi" id="hi"></div>
@@ -292,9 +314,10 @@ body.touch #hint{bottom:auto;top:calc(150px + var(--sat))}   /* with the touch b
 </section>
 
 <div id="touch" hidden>
+  <button type="button" data-a="boost" id="tboost">Boost</button><button type="button" data-a="brake" id="tbrake">Brake</button>
   <button type="button" data-a="rl">Roll L</button><button type="button" data-a="rr">Roll R</button>
   <button type="button" data-a="bomb">Bomb</button><button type="button" data-a="gun" id="tgun" hidden>Swap gun</button>
-  <button type="button" data-a="pause" class="wide">Pause</button>
+  <button type="button" data-a="pause">Pause</button>
 </div>
 <div id="wipe"></div>
 <div id="nogl" hidden role="alert"><p id="noglmsg"></p><button class="go" id="noglretry" type="button">Try again</button></div>
@@ -1837,6 +1860,11 @@ const fingers = new Map();
 function steerWith(id) { const f = fingers.get(id); input.t0 = { id, x: f.x, y: f.y, ax: player.ax, ay: player.ay }; input.tax = player.ax; input.tay = player.ay; input.fire = true; }
 function fingerUp(id) { fingers.delete(id); if (!input.t0 || input.t0.id !== id) return; const next = fingers.keys().next(); if (next.done) { input.t0 = null; input.fire = false; } else steerWith(next.value); }
 function fingersOff() { fingers.clear(); input.t0 = null; input.fire = false; }
+/* Boost and Brake are held down, where the other touch buttons are tapped. Each remembers which finger holds it, and lets go when
+   that finger lifts (wherever it has wandered to), when the buttons leave the screen, or when no finger is left on the glass. */
+const held = { boost: null, brake: null };
+function hold(a, id) { held[a] = id; $('t' + a).classList.toggle('on', id !== null); }
+function holdsOff(id) { for (const a in held) if (held[a] !== null && (id === undefined || held[a] === id)) hold(a, null); }
 const touchUI = { on: false, vis: false };
 const TOUCH_ONLY = matchMedia('(hover:none) and (pointer:coarse)').matches;   // a phone or tablet with no mouse
 canvas.addEventListener('pointermove', e => {
@@ -1859,12 +1887,13 @@ function mouseButton(e) {
 }
 // over the picture, the middle button must not start the browser's auto-scroll, nor a thumb button take the page back or forward mid-game
 for (const ev of ['mousedown', 'mouseup', 'auxclick']) canvas.addEventListener(ev, e => { if (e.button === 1 || e.button > 2) e.preventDefault(); });
-addEventListener('pointerup', e => { if (e.pointerType === 'touch') { fingerUp(e.pointerId); return; } input.fire = !!(e.buttons & 1); });
-addEventListener('pointercancel', e => { if (e.pointerType === 'touch') fingerUp(e.pointerId); else input.fire = false; });
-// a safety net: once no finger is left on the screen at all, nothing is steering, whatever events went missing on the way
-for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, e => { if (!e.touches.length && (fingers.size || input.t0)) fingersOff(); }, { passive: true });
+addEventListener('pointerup', e => { holdsOff(e.pointerId); if (e.pointerType === 'touch') { fingerUp(e.pointerId); return; } input.fire = !!(e.buttons & 1); });
+addEventListener('pointercancel', e => { holdsOff(e.pointerId); if (e.pointerType === 'touch') fingerUp(e.pointerId); else input.fire = false; });
+// a safety net: once no finger is left on the screen at all, nothing is steering or held, whatever events went missing on the way
+for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, e => { if (e.touches.length) return; holdsOff(); if (fingers.size || input.t0) fingersOff(); }, { passive: true });
 $('touch').addEventListener('pointerdown', e => { const a = e.target && e.target.dataset ? e.target.dataset.a : null; if (!a) return; e.preventDefault();
-  if (a === 'rl') roll(-1); else if (a === 'rr') roll(1); else if (a === 'bomb') bomb(); else if (a === 'gun') cycleWeapon(1); else if (a === 'pause') setPause(true); });
+  if (a === 'boost' || a === 'brake') { hold(a, e.pointerId); try { e.target.setPointerCapture(e.pointerId); } catch (err) {} }   // captured, so a mouse let go outside the window still releases it
+  else if (a === 'rl') roll(-1); else if (a === 'rr') roll(1); else if (a === 'bomb') bomb(); else if (a === 'gun') cycleWeapon(1); else if (a === 'pause') setPause(true); });
 /* settings */
 function syncOpts() {
   $('o-music').value = opts.music; $('o-music-v').textContent = opts.music + '%'; $('o-sfx').value = opts.sfx; $('o-sfx-v').textContent = opts.sfx + '%';
@@ -1959,8 +1988,8 @@ function pollPad() {
   const idle = Math.round((tNow - (pad.seenAt || tNow)) / 1000), live = state.mode === 'title' || state.paused;
   padStatus('Controller · ' + (gp.id.replace(/\s*\(.*$/, '').slice(0, 40) || 'connected') + (live ? ' · stick ' + x.toFixed(1) + ', ' + y.toFixed(1) + ' · buttons ' + (now.map((v, i) => v ? i : -1).filter(i => i >= 0).join(' ') || 'none') : '')
     + (idle >= 5 ? ' · no input for ' + idle + 's' : ' · ready'));
-  // standard pads: A / right trigger fire, B or X bomb, bumpers roll, Y boost, left trigger brake, Start pause.
-  // other sticks and pads: button 1 (trigger) fires, 2 bombs, 3 and 4 roll, 5 boosts, 6 brakes.
+  // standard pads: A / right trigger fire, B bomb, bumpers roll, X boost, left trigger brake, Y switch guns, Start pause.
+  // other sticks and pads: button 1 (trigger) fires, 2 bombs, 3 and 4 roll, 5 boosts, 6 brakes, 7 switches guns.
   const M_ = std ? { fire: [0, 7], bomb: [1], rl: [4], rr: [5], boost: [2], brake: [6], gun: [3], start: [9] }
                  : { fire: [0], bomb: [1], rl: [2], rr: [3], boost: [4], brake: [5], gun: [6], start: [9, 7] };
   const any = a => a.some(i => now[i]), anyHit = a => a.some(hit);
@@ -2133,7 +2162,7 @@ function updatePlayer(dt) {
   if (P.roll > 0) { P.roll -= dt; rz += -P.rollDir * (1 - Math.max(0, P.roll) / 0.55) * TAU; }
   ship.position.set(P.x, P.y, 0); ship.rotation.set(clamp(P.vy * 0.03, -0.5, 0.5), clamp(-P.vx * 0.012, -0.3, 0.3), rz);
   ship.visible = P.inv > 0 && state.mode === 'play' ? ((state.time * 18) | 0) % 2 === 0 : true;
-  const boost = playing && (keys.ShiftLeft || keys.ShiftRight || pad.boost), brake = playing && (keys.KeyZ || pad.brake);
+  const boost = playing && (keys.ShiftLeft || keys.ShiftRight || pad.boost || held.boost !== null), brake = playing && (keys.KeyZ || pad.brake || held.brake !== null);
   const firing = !state.fin && (input.fire || keys.Space || keys.KeyJ || pad.fire || (input.touch && opts.auto));   // the guns fall silent for a boss finale
   const base = sec().speed * (state.orbit ? 0.0 : 1);
   state.speed = damp(state.speed, base * (boost ? 1.7 : brake ? 0.55 : 1), 3, dt);
@@ -2321,7 +2350,7 @@ function frame(now) {
 }
 function tick(dt) {
   pollPad(); keepAwake(state.mode === 'play' && !state.paused);
-  const tv = touchUI.on && state.mode === 'play' && !state.paused; if (tv !== touchUI.vis) { touchUI.vis = tv; $('touch').hidden = !tv; document.body.classList.toggle('touch', tv); }   // body.touch moves the hint line clear of the buttons
+  const tv = touchUI.on && state.mode === 'play' && !state.paused; if (tv !== touchUI.vis) { touchUI.vis = tv; $('touch').hidden = !tv; document.body.classList.toggle('touch', tv); if (!tv) holdsOff(); }   // body.touch moves the hint line clear of the buttons
   const ng = player.owned ? Object.keys(player.owned).length : 1; if (ng !== touchUI.ng) { touchUI.ng = ng; $('tgun').hidden = ng < 2; }   // the gun fires by itself: this button only matters once there is a second gun to swap to
   if (!state.paused) {
     state.rdt = dt; if (state.fin) { updateFinale(dt); if (state.fin) dt *= state.fin.ts; }   // a boss finale slows the game around it

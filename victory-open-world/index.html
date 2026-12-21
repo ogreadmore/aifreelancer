@@ -68,6 +68,16 @@ body.playing #gl{cursor:none}
 #marks .ace.box{border-color:var(--yellow);width:22px;height:22px;margin:-11px 0 0 -11px}
 #marks .ace.arr{border-left-color:var(--yellow);border-left-width:24px;border-top-width:12px;border-bottom-width:12px;margin:-12px 0 0 -12px}
 #marks .hot{animation:hot .5s steps(2,jump-none) infinite}   /* one that has you in its sights */
+/* flying together. Another player who is against you is marked like any enemy, but in their own colour; one who is with you
+   gets a small diamond (the script turns it on its corner), or a slimmer arrow when out of view. --c is that player's colour. */
+#marks .pl.box{border-color:var(--c)} #marks .pl.arr{border-left-color:var(--c)}
+#marks .mate{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--c);box-shadow:0 0 0 2px var(--hud-anti)}
+#marks .marr{width:0;height:0;margin:-6px 0 0 -8px;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:16px solid var(--c);filter:drop-shadow(0 0 1px var(--hud-anti)) drop-shadow(0 0 1px var(--hud-anti))}
+/* who is in the room: a line each, with a square of their colour */
+#mates{display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin-top:6px;font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.16em}
+#mates:empty{display:none}
+#mates i{display:inline-block;width:10px;height:10px;margin-left:8px;box-shadow:0 0 0 2px var(--hud-anti);vertical-align:-1px}
+#mates .me{opacity:1} #mates span{opacity:.82}
 @keyframes hot{0%{opacity:1}100%{opacity:.35}}
 /* where the stick is: a ring where the finger first landed and a dot under the finger; for a mouse, a small ring at the pointer */
 #stick,#knob,#aim{position:fixed;left:0;top:0;pointer-events:none;border-radius:50%;will-change:transform}
@@ -158,7 +168,7 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
 @media (hover:hover){ .go:hover:not(:disabled){background:var(--paper)} .go.alt:hover{background:var(--yellow)} .secsel button:hover:not(:disabled):not(.on){background:var(--yellow)} }
 .keys{margin-top:26px;display:grid;grid-template-columns:auto auto;gap:4px 0;font-size:15px;background:var(--ink);padding:12px 14px;color:var(--paper)}
 /* the title's controls list: two pairs to a row on a wide screen, so the menu is shorter */
-#keys{grid-template-columns:auto auto auto auto;width:max-content;max-width:min(900px,88vw)}
+#keys{grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);width:max-content;max-width:min(900px,88vw)}   /* each label's column is exactly as wide as the labels, so a label sits right beside its text */
 #keys .wide{grid-column:span 3}
 #keys span:not(.wide){padding-right:24px}
 .keys b{font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);padding-right:18px}
@@ -174,6 +184,19 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
 .sub{font-family:var(--body);font-weight:600;font-size:clamp(15px,2vw,22px);letter-spacing:.18em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:8px 12px;margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:18px 14px;margin-top:22px;width:max-content;max-width:min(900px,88vw)}
 #pause{background:rgba(13,13,15,.55)}
+/* Fly together: there are links to read, copy and paste here, so only the heading keeps the diagonal and the rest sits straight */
+#together{background:rgba(13,13,15,.72)}
+#together .poster{transform:none;max-width:min(640px,100%)}
+#together .head{transform:rotate(-6deg);transform-origin:left top;margin-top:min(8vw,52px);margin-bottom:14px}
+.tg{display:flex;flex-direction:column;align-items:flex-start;width:100%}
+.tg[hidden]{display:none}
+.note{margin:14px 0 0;background:var(--ink);color:var(--paper);padding:8px 12px;font-size:15px;line-height:1.38;letter-spacing:.03em;max-width:36em}
+.note:empty{display:none}
+.note b{color:var(--yellow);font-weight:600;letter-spacing:.14em;margin-right:8px}
+#together textarea{display:block;margin-top:10px;width:min(560px,100%);background:var(--paper);color:var(--ink);border:0;border-radius:0;padding:10px 12px;font:13px/1.35 ui-monospace,Consolas,Menlo,monospace;resize:none;word-break:break-all;-webkit-user-select:text;user-select:text}
+#together textarea:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#together .row{margin-top:14px}
+#together .secsel button{font-family:var(--body);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 #nogl{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:18px;background:var(--ink)}
 #nogl[hidden]{display:none}
 #nogl p{margin:0;max-width:34em}
@@ -207,7 +230,7 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
 
 <div id="hud" hidden>
   <div class="c tl"><div class="lbl">Счёт · Score</div><div id="score">0000000</div><div id="mult"></div><canvas id="radar" width="216" height="216" aria-hidden="true"></canvas></div>
-  <div class="c tr"><div id="dname"></div><div class="lbl" id="dsub"></div><div class="lbl" id="flight"></div><div class="lbl" id="kills"></div></div>
+  <div class="c tr"><div id="dname"></div><div class="lbl" id="dsub"></div><div class="lbl" id="flight"></div><div class="lbl" id="kills"></div><div id="mates"></div></div>
   <div class="c bl"><div id="weapon">ЛИНИЯ · Line</div><div class="lbl">Щит · Shield</div><div class="bar" id="shieldbar"><i id="shield"></i></div></div>
   <div id="bossbar" hidden><div class="lbl" id="bossname"></div><div class="bar"><i id="bosshp"></i></div></div>
 </div>
@@ -220,24 +243,25 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
 <section class="ov" id="title">
   <div class="poster">
     <div class="head">
-      <div class="eyebrow">An open world of constructivism · first flight<span id="build"> · build 1</span></div>
+      <div class="eyebrow">An open world of constructivism · first flight<span id="build"> · build 2</span></div>
       <div class="t1 ttl" lang="ru">ПОБЕДА</div>
       <div class="t2 ttl" lang="ru">НАД СОЛНЦЕМ</div>
       <div class="t3">VICTORY OVER THE SUN</div>
       <div class="t4"><span lang="ru">ДЕСЯТЫЙ СТРАН</span> · THE TENTH COUNTRY</div>
     </div>
-    <div class="row"><button class="go" id="start" type="button" data-home disabled>Loading…</button><button class="go alt" id="opts1" type="button">Settings</button><button class="go alt" id="snd1" type="button">Sound · on</button></div>
+    <div class="row"><button class="go" id="start" type="button" data-home disabled>Loading…</button><button class="go alt" id="tgopen" type="button">Fly together</button><button class="go alt" id="opts1" type="button">Settings</button><button class="go alt" id="snd1" type="button">Sound · on</button></div>
     <div class="hi" id="sndhint1" aria-live="polite"></div>
+    <div class="hi" id="notice" aria-live="polite"></div>
     <div class="secsel" id="diffsel"></div>
     <div class="keys" id="keys">
-      <b class="kb">Fly</b><span class="kb">Mouse, or WASD / arrow keys</span>
-      <b class="kb">Fire</b><span class="kb">Hold click, or Space</span>
+      <b class="kb">Fly</b><span class="kb">Mouse, or WASD / arrow keys. Hold up or down to loop</span>
+      <b class="kb">Fire</b><span class="kb">Hold click, or Space. The gun locks on</span>
       <b class="kb">Speed</b><span class="kb">Shift to boost, Z to brake and turn tighter</span>
       <b class="kb">Roll</b><span class="kb">Q / E. A roll deflects enemy shots</span>
       <b class="kb">Turn about</b><span class="kb">Right-click, or X: a half loop</span>
       <b class="kb">Other</b><span class="kb">P pause · M mute · F fullscreen</span>
-      <b class="tch">Touch</b><span class="tch wide">Drag anywhere to fly · the gun fires by itself when an enemy is in your sights · hold Boost or Brake to change speed · Roll deflects enemy shots · Turn flips you round in a half loop</span>
-      <b>Pad</b><span class="wide">Stick flies · A or right trigger fires · X boosts · left trigger brakes · bumpers roll · B turns about · Start pauses · in the menus the stick or D-pad moves the highlight, A chooses, B goes back</span>
+      <b class="tch">Touch</b><span class="tch wide">Drag anywhere to fly, and hold the drag up or down to loop · the gun locks on to an enemy near the middle of the screen and fires by itself · hold Boost or Brake to change speed · Roll deflects enemy shots · Turn flips you round in a half loop</span>
+      <b>Pad</b><span class="wide">Stick flies, and held up or down it loops · A or right trigger fires, and the gun locks on · X boosts · left trigger brakes · bumpers roll · B turns about · Start pauses · in the menus the stick or D-pad moves the highlight, A chooses, B goes back</span>
     </div>
     <div class="hi" id="hi"></div>
     <div class="hi" id="padstat"></div>
@@ -249,8 +273,38 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
     <div class="head"><div class="t1" lang="ru">ПАУЗА</div></div>
     <div class="sub">Paused · choose Resume, or press Start on a controller</div>
     <div class="hi" id="padstat2"></div>
-    <div class="row"><button class="go" id="resume" type="button" data-home>Resume</button><button class="go alt" id="opts2" type="button">Settings</button><button class="go alt" id="snd2" type="button">Sound · on</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
+    <div class="row"><button class="go" id="resume" type="button" data-home>Resume</button><button class="go alt" id="tginvite" type="button">Invite a friend</button><button class="go alt" id="opts2" type="button">Settings</button><button class="go alt" id="snd2" type="button">Sound · on</button><button class="go alt" id="quit" type="button">Quit to title</button></div>
     <div class="hi" id="sndhint2" aria-live="polite"></div>
+    <div class="hi" id="pausenote"></div>
+  </div>
+</section>
+
+<section class="ov" id="together" hidden>
+  <div class="poster">
+    <div class="head"><div class="t1" lang="ru">ВМЕСТЕ</div><div class="sub">Fly together</div></div>
+    <!-- the first screen: what kind of game, and whether you are inviting or have been invited -->
+    <div class="tg" id="tg-menu">
+      <div class="secsel" id="tg-mode"><span>Game</span><button type="button" data-mode="coop">Together · against the enemy</button><button type="button" data-mode="duel">Dogfight · against each other</button></div>
+      <div class="row"><button class="go" id="tg-invite" type="button" data-home>Invite a friend</button><button class="go alt" id="tg-have" type="button">I have an invitation</button><button class="go alt" id="tg-back" type="button">Back</button></div>
+      <p class="note" id="tg-about">No server sits in the middle: your devices connect directly, so each can see the other's internet address. Invite people you know.</p>
+    </div>
+    <!-- someone has sent an invitation -->
+    <div class="tg" id="tg-asked" hidden>
+      <p class="note" id="tg-asktext">You have been invited to fly together.</p>
+      <textarea id="tg-paste" rows="3" aria-label="The invitation" placeholder="Paste the invitation here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row"><button class="go" id="tg-accept" type="button" data-home>Accept</button><button class="go alt" id="tg-decline" type="button">Not now</button></div>
+      <p class="note">Accepting connects your device directly to your friend's, so each can see the other's internet address.</p>
+    </div>
+    <!-- the exchange: a link to send, and (for whoever invited) a place for the reply -->
+    <div class="tg" id="tg-swap" hidden>
+      <p class="note" id="tg-s1"></p>
+      <textarea id="tg-out" rows="3" readonly aria-label="The link to send"></textarea>
+      <div class="row"><button class="go" id="tg-copy" type="button" data-home>Copy the link</button><button class="go alt" id="tg-share" type="button" hidden>Share…</button></div>
+      <p class="note" id="tg-s2"></p>
+      <textarea id="tg-in" rows="3" aria-label="Your friend's reply" placeholder="Paste the reply here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row"><button class="go" id="tg-connect" type="button">Connect</button><button class="go alt" id="tg-cancel" type="button">Cancel</button></div>
+    </div>
+    <div class="hi" id="tg-status" aria-live="polite"></div>
   </div>
 </section>
 
@@ -301,7 +355,7 @@ body.touch #hint{bottom:auto;top:calc(214px + var(--sat))}
   var SRI = 'sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==';
   var SPARE = ['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', 'https://unpkg.com/three@0.128.0/build/three.min.js'];
   function start() {
-    import('./build-1/main.js').then(function (g) { g.boot(); }).catch(function (e) { bootFail('error'); console.error(e); });
+    import('./build-2/main.js').then(function (g) { g.boot(); }).catch(function (e) { bootFail('error'); console.error(e); });
   }
   (function next(i) {
     if (window.THREE) return start();

@@ -1,0 +1,122 @@
+/* Shared contact section. Keep the fields and direct links in the same reading order. */
+.reach{
+ --ink:#171620;--body:#444453;--hair:#24233b4d;--pop:#7137ce;
+ position:relative;isolation:isolate;overflow:clip;color:var(--ink);
+ background:linear-gradient(var(--base),#fff)
+}
+.front .reach{background:transparent}
+.reach:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 47% 60% at 14% 65%,#d8edffbd,transparent 97%),
+  radial-gradient(ellipse 45% 64% at 90% 33%,#ffe0f093,transparent),
+  radial-gradient(ellipse 40% 53% at 56% 72%,#e5dcffc4,transparent 96%);
+ mask-image:linear-gradient(transparent,#000 24%,#000 73%,transparent)
+}
+.reach-grid{
+ display:grid;grid-template-columns: .93fr 1.07fr;gap:clamp(36px,6.7vw,142px);
+ align-items:center;padding-block:clamp(66px,7.1vw,141px);position:relative;z-index:1
+}
+.reach-grid:before{
+ content:"";position:absolute;inset:0 var(--pad) auto;
+ height:1px;background:var(--hair);opacity:.74
+}
+.reach-grid>*{min-width:0}
+.reach :is(h1,h2){
+ font-size:clamp(2.7rem,4.8vw,5.95rem);letter-spacing:-.071em;
+ line-height:.995;font-weight:575;margin:clamp(21px,2vw,40px) 0 clamp(18px,1.7vw,33px) -.046em;
+ overflow-wrap:break-word;text-wrap:balance
+}
+.reach-wave :is(h1,h2){font-size:clamp(3.35rem,6vw,7.4rem);line-height:.965}
+.reach-lead{color:var(--body);font-size:clamp(1.07rem,1.38vw,1.52rem);line-height:1.48;letter-spacing:-.02em;max-width:38ch;text-wrap:balance}
+.reach-list{
+ display:grid;gap:11px;margin-top:clamp(26px,2.4vw,46px);
+ font-style:normal;font-size:clamp(1rem,1.22vw,1.34rem);line-height:1.45;
+ font-weight:530;letter-spacing:-.02em
+}
+.reach-list span{display:flex;align-items:center;gap:14px}
+.reach-list svg{width:1.16em;height:1.16em;stroke-width:1.7}
+.reach-list a:hover,.reach-list a:focus-visible{color:var(--hover);text-decoration:underline;text-underline-offset:4px}
+.reach-list span:last-child{color:var(--body);font-weight:440}
+.reach #project{display:grid;gap:clamp(21px,1.8vw,32px);margin:0;max-width:none}
+.reach-pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,1.45vw,29px)}
+.reach #project label{display:block;font-size:clamp(.98rem,1.15vw,1.19rem);line-height:1.35;font-weight:570;letter-spacing:-.017em;margin:0;min-width:0}
+.reach #project :is(input:not([type=hidden]),textarea){
+ display:block;border:1px solid var(--hair);color:var(--ink);border-radius:14px;
+ background:rgba(255,255,255,.84);padding:clamp(13px,1.04vw,20px) clamp(15px,1.25vw,24px);
+ margin-top:10px;font-size:clamp(1rem,1.15vw,1.24rem);letter-spacing:-.012em;
+ line-height:1.45;font-weight:430;width:100%;min-width:0;box-shadow:0 3px 7px #22133f03;
+ transition:border-color .16s,background-color .16s,box-shadow .16s
+}
+.reach #project textarea{min-height:126px;resize:vertical}
+.reach #project :is(input,textarea):hover{border-color:#23193899}
+.reach #project :is(input,textarea):focus{
+ background:#fff;border-color:#623dd0;box-shadow:0 0 0 4px #6746db24;outline:1px solid #623dd0;outline-offset:0
+}
+.reach #project :is(input,textarea):user-invalid{border-color:#ad1740}
+.reach-send{display:flex;align-items:center;gap:clamp(18px,1.8vw,40px)}
+.reach .link-pill{margin:0;background:var(--ink);color:#fff;flex:none;white-space:nowrap}
+.reach .link-pill:hover{background:#393068}
+.reach .link-pill:hover svg{transform:translateX(3px)}
+.reach .link-pill:disabled{cursor:progress;opacity:.76}
+#delivery{color:var(--body);font-size:clamp(.86rem,1vw,1.1rem);font-weight:430;letter-spacing:-.012em;line-height:1.42;max-width:34ch;text-wrap:pretty}
+.reach #project [role=status]{font-size:1rem;line-height:1.45;max-width:100%;font-weight:520}
+.reach #project [role=status]:empty{display:none}
+.reach [data-state=success]{color:#005744}
+.reach [data-state=error]{color:#911434}
+.reach [role=status] a{text-decoration:underline;text-underline-offset:3px}
+.reach-wave .reach-grid{padding-bottom:clamp(170px,18vw,365px)}
+.reach-wave canvas{
+ position:absolute;bottom:0;left:0;width:100%;height:clamp(225px,28vw,555px);
+ display:block;pointer-events:none;z-index:0;opacity:0;transition:opacity .55s;
+ mask-image:linear-gradient(transparent 36%,#000 51%,#000 90%,transparent)
+}
+.reach-wave canvas.inked{opacity:1}
+body[data-view=contact] .reach-grid{padding-top:clamp(56px,6.6vw,126px)}
+body[data-view=contact] .reach-grid:before{display:none}
+.inside:has(.reach) footer{background:white}
+.foot-main>div:first-child p{line-height:1.65}
+.foot-main>div:first-child a[href^=mailto]{overflow-wrap:anywhere}
+@media(max-width:1080px){
+ .reach-grid{gap:4.3vw;grid-template-columns:.94fr 1.06fr}
+ .reach-send{gap:14px}
+ .reach .link-pill{gap:14px;padding-inline:20px}
+ .reach #project textarea{height:142px}
+}
+@media(max-width:945px){
+ .reach-send{align-items:start;flex-direction:column;gap:12px}
+ #delivery{max-width:40ch}
+ .reach-pair{gap:12px}
+ .reach-grid{align-items:start}
+ .reach-wave :is(h1,h2){font-size:6.52vw}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .reach-grid{grid-template-columns:minmax(0,1fr);gap:clamp(33px,6vw,48px);padding-block:clamp(52px,9vw,82px)}
+ .reach-grid>*{width:100%;max-width:615px;justify-self:center}
+ .reach .kicker{font-size:clamp(.625rem,2.43vw,.8rem);letter-spacing:.095em}
+ .reach .kicker i{width:5px;height:9px;box-shadow:7px 0 var(--tint2),14px 0 var(--tint3);margin-right:13px}
+ .reach :is(h1,h2){font-size:clamp(2.27rem,10.6vw,4.35rem);margin-block:18px 17px}
+ .reach-wave :is(h1,h2){font-size:clamp(2.85rem,12.9vw,5.1rem)}
+ .reach-lead{font-size:clamp(1rem,3.87vw,1.3rem);line-height:1.45;max-width:43ch}
+ .reach-list{margin-top:21px;gap:8px;font-size:1rem}
+ .reach-list span{gap:11px}
+ .reach #project{gap:18px;max-width:615px}
+ .reach #project label{font-size:.95rem}
+ .reach #project :is(input:not([type=hidden]),textarea){margin-top:7px;border-radius:12px;padding:12px 13px}
+ .reach #project textarea{min-height:110px;height:126px}
+ .reach-send{flex-direction:row;align-items:center;gap:20px}
+ #delivery{max-width:32ch;font-size:.865rem}
+ .reach-wave .reach-grid{padding-bottom:max(130px,22vw)}
+ .reach-wave canvas{height:clamp(196px,34vw,310px);width:135%;left:-17.5%}
+ body[data-view=contact] .reach-grid{padding-top:40px}
+}
+@media(max-width:540px){
+ .reach-send{flex-direction:column;align-items:stretch;gap:13px}
+ .reach .link-pill{width:100%;min-height:50px;font-size:1rem;gap:20px}
+ #delivery{text-align:center;margin:auto;max-width:34ch}
+}
+@media(max-width:385px){
+ .reach-pair{grid-template-columns:1fr;gap:18px}
+}
+@media(prefers-contrast:more){.reach #project :is(input,textarea){border-color:var(--ink)}}
+@media(forced-colors:active){.reach #project :is(input,textarea):focus{outline:2px solid Highlight}}
+

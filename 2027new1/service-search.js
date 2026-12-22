@@ -13,7 +13,7 @@
  'shopify':'sell online ecommerce storefront shopping cart orders retail',
  'conversion':'shopping cart checkout abandoned dropoff improve sales',
  'workflow-automation':'data entry automate busywork manual typing copy paste spreadsheet',
- 'lead-generation':'leads followup follow up quote prospect sales estimates crm',
+ 'lead-generation':'leads followup follow up quotes prospects sales estimates crm missed losing sent unanswered bids proposals chasing leads reply replies no response tracker reminders google sheets',
  'seo-local-search':'maps local search traffic ranking find customers google business listing',
  'paid-ads-creative':'ad facebook instagram meta google',
  'it-support':'information technology laptop wifi email login accounts computer printer tech support',

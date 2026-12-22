@@ -1,0 +1,14 @@
+/* Use the same light, unframed treatment for the next step from any chapter. */
+.inside :is(#about,#contact,.endcap){
+ --ink:#171620;--body:#4b4b57;--pop:#793ce4;--tint1:#4b88da;--tint2:#8a3bf1;--tint3:#d941a1;--hair:#24241d30;
+ background:radial-gradient(ellipse 55% 78% at 27% 48%,#fce1efad,transparent),radial-gradient(ellipse 42% 62% at 76% 53%,#dcdcffbd,transparent),var(--base);color:var(--ink)
+}
+.inside .endcap:before{display:none}
+.inside .endcap .kicker i,.inside #contact .kicker i{background:var(--tint1);box-shadow:10px 0 var(--tint2),20px 0 var(--tint3)}
+.inside .endcap .link-pill,.inside #contact .link-pill{color:white;background:#7532df}
+.inside .endcap .link-pill:hover,.inside #contact .link-pill:hover{filter:brightness(.9)}
+.inside #about .simple,.inside #contact .simple{border-color:var(--hair)}
+.inside #about .simple:hover,.inside #contact .simple:hover{color:var(--hover)}
+.inside #contact :focus-visible{outline-color:#3972ea}
+.inside #contact #project :is(input,textarea){color:var(--ink);border:1px solid #21254226;border-radius:12px}
+.inside #about .split{padding-bottom:calc(.6 * var(--space))}

@@ -1,0 +1,67 @@
+/* Services / Main Street */
+.storefront{isolation:isolate;position:relative;overflow:clip;background:
+ radial-gradient(ellipse 30% 48% at 63% 47%,#bde6ffcc,transparent),
+ radial-gradient(ellipse 28% 46% at 81% 47%,#ffbde3cb,transparent),
+ radial-gradient(ellipse 28% 38% at 79% 68%,#ffe0c799,transparent)}
+.shop-stage{display:grid;grid-template-columns:47% 53%;align-items:center;min-height:min(75svh,940px);padding-block:clamp(50px,4.6vw,102px) clamp(40px,4vw,88px)}
+.shop-intro{position:relative;z-index:1;pointer-events:none}
+.shop-intro>*{pointer-events:auto}
+.inside main .shop-intro h1{font-size:clamp(3rem,6.04vw,7.5rem);line-height:.995;font-weight:570;letter-spacing:-.073em;margin:clamp(20px,1.65vw,34px) 0 clamp(18px,1.76vw,34px) -.048em}
+.shop-intro h1+p{max-width:min(36ch,93%);font-size:clamp(1.15rem,1.53vw,1.9rem);line-height:1.43;color:var(--body);letter-spacing:-.028em;text-wrap:pretty}
+.shop-intro .actions{margin-top:clamp(18px,1.6vw,28px);gap:10px clamp(20px,2.3vw,42px)}
+.shop-intro .actions .simple{gap:10px;border:none;font-weight:610;letter-spacing:-.03em}
+.shop-intro .actions .simple svg{width:16px;height:16px}
+.shop-intro .actions .simple:first-child:hover svg{transform:translateY(3px)}
+.shop-intro .service-finder{margin:clamp(26px,2.35vw,48px) 0 0;width:min(93%,33em);font-size:clamp(16px,1.23vw,24px)}
+.shop-intro .lookup{padding:6px 6px 6px 1.4em;border:1px solid #1716203b;border-radius:4rem;background:#ffffffed;box-shadow:0 5px 14px #23184406,0 14px 44px #26136606;gap:12px;transition:box-shadow .25s,border-color .25s}
+.shop-intro .lookup:focus-within{border-color:#6b38d9;box-shadow:0 0 0 3px #7145ef22}
+.shop-intro .lookup input{height:2.66em;letter-spacing:-.02em;font-size:1.1em;outline:none}
+.shop-intro .lookup input::placeholder{color:#64616f;opacity:1}
+.shop-intro .lookup button{font-size:.94em}
+.shop-intro .find-submit{display:grid;width:2.96em;aspect-ratio:1;place-items:center;border-radius:50%;background:var(--ink);color:white;transition:background .2s}
+.shop-intro .find-submit:is(:hover,:focus-visible){background:var(--hover)}
+.shop-intro .find-submit svg{width:1.31em}
+.match-count{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.shop-intro .no-match{padding:12px 0;line-height:1.4}
+.matches{padding:.5em .45em 0}
+.service-hit{display:flex;align-items:center;justify-content:space-between;padding:.7em .18em;border-bottom:1px solid var(--fine-line);font-weight:570;letter-spacing:-.023em}
+.service-hit:hover{color:var(--hover)}
+.service-hit svg{width:18px;height:18px;flex:none}
+#options .jump{align-items:center;justify-content:space-between;border-top:1px solid var(--fine-line);padding:clamp(19px,2vw,35px) 0;gap:16px}
+#options .jump .simple{font-size:clamp(.9rem,1.13vw,1.46rem);gap:clamp(5px,.65vw,12px);letter-spacing:-.031em;border:none;font-weight:590}
+#options .jump svg{width:1em;height:1em;flex:none}
+#options .jump .simple:hover svg{transform:translateY(3px)}
+@media(max-width:1100px){
+ .shop-stage{min-height:auto}
+ .inside main .shop-intro h1{font-size:6.02vw}
+ .shop-intro h1+p{font-size:1.08rem}
+ .shop-intro .actions{gap:12px 22px}
+ .shop-intro .actions .simple{font-size:.93rem}
+ #options .jump{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 18px}
+ #options .jump .simple{font-size:1rem}
+}
+@media(max-width:760px){
+ .storefront{background:
+   radial-gradient(ellipse 52% 25% at 34% 70%,#bce4ffb8,transparent),
+   radial-gradient(ellipse 60% 28% at 70% 72%,#ffbbdfcc,transparent),
+   radial-gradient(ellipse 42% 16% at 74% 80%,#ffe6d3,transparent)}
+ .shop-stage{grid-template-columns:minmax(0,1fr);padding-block:clamp(29px,7vw,48px) 20px;gap:12px}
+ .shop-intro{width:100%;max-width:34rem;justify-self:center}
+ .inside main .shop-intro h1{font-size:clamp(2.64rem,12.4vw,4.9rem);margin-block:16px;line-height:1}
+ .shop-intro h1+p{max-width:39ch;font-size:clamp(1.03rem,3vw,1.23rem)}
+ .shop-intro .actions{margin-top:12px;gap:12px 24px}
+ .shop-intro .actions .simple{font-size:clamp(.91rem,3vw,1rem)}
+ .shop-intro .service-finder{margin-top:21px;width:100%}
+ .shop-intro .lookup{padding:5px 5px 5px 18px}
+ .shop-intro .lookup input{font-size:1.03em}
+ .shop-intro .find-submit{width:2.75em}
+ #options .jump{grid-template-columns:repeat(2,1fr);gap:9px 18px}
+ #options .jump .simple{font-size:.95rem;text-align:left;justify-content:space-between;width:100%}
+}
+@media(max-width:370px){
+ .inside main .shop-intro h1{font-size:12.4vw}
+ .inside main .shop-intro .actions{gap:6px 14px}
+ .shop-intro .actions .simple{font-size:.86rem;gap:5px}
+ #options .jump{gap:4px 15px}
+ #options .jump .simple{font-size:.89rem}
+}

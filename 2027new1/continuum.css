@@ -1,0 +1,52 @@
+/* Home — the last light of the flower continues down the page. */
+.front{--paper:#fbfaf7;--sunrise:#eaf6ff;--mid:#faf9fc;--story-size:clamp(2.8rem,5.54vw,6.85rem)}
+.front header.solid:not(.open):not(:has(details[open])){background:transparent;box-shadow:none}
+.front header:before{
+ opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s .24s;
+ content:"";position:absolute;inset:0 0 -16px;z-index:-1;
+ background:linear-gradient(180deg,rgba(250,251,253,.74) 4%,rgba(250,251,253,.62) 67%,transparent);
+ backdrop-filter:blur(21px);mask-image:linear-gradient(#000 72%,transparent)
+}
+.front header.solid:not(.open):not(:has(details[open])):before{opacity:1;visibility:visible;transition-delay:0s}
+.front #home .dawn:after{content:"";position:absolute;inset:64% 0 0;background:linear-gradient(transparent,#eaf6ff29 26%,#eaf6ffcc 78%,var(--sunrise))}
+.front .afterglow{
+ background:linear-gradient(var(--sunrise),var(--paper) 24%,var(--mid) 46%,var(--paper) 70%,#fff 100%);
+ position:relative;overflow:clip;isolation:isolate;--breath:clamp(72px,8.5vw,155px)
+}
+.afterglow .paths{background:transparent;position:relative;isolation:isolate}
+.afterglow .paths:before{inset:-15% 0 -20%;background:radial-gradient(ellipse 54% 50% at 5% 48%,#e8e3ffc4,transparent 98%)}
+.afterglow .paths .wrap{padding-block:var(--breath);align-items:center;position:relative}
+.afterglow .paths .wrap:before{content:"";position:absolute;inset:0 var(--pad) auto;height:1px;background:var(--hair)}
+.afterglow .paths .directory{align-items:center}
+.afterglow .paths-list{border-color:#251c471f}
+.afterglow .path{border-color:#251c471f}
+.afterglow .path strong{font-weight:550}
+.afterglow .path>a:first-child:hover{color:#723ad9}
+.afterglow .finale{background:transparent;--body:#4b4b57;color:var(--ink);isolation:isolate;position:relative}
+.afterglow .finale:before{inset:0;width:auto;height:auto;transform:none;mask:none;background:
+ radial-gradient(ellipse 59% 44% at 68% 61%,#ffe8efa1,transparent),
+ radial-gradient(ellipse 39% 61% at 34% 63%,#ddedffc9,transparent)}
+.afterglow .finale .wrap{display:flex;flex-direction:column;text-align:center;gap:0;position:relative;z-index:1;padding-top:calc(.8 * var(--breath));padding-bottom:clamp(125px,16.7vw,330px);pointer-events:none}
+.afterglow .finale p{max-width:none}
+.afterglow .finale .kicker i{background:var(--tint1);box-shadow:10px 0 var(--tint2),20px 0 var(--tint3)}
+.afterglow .finale .link-pill{pointer-events:auto;color:white;background:var(--ink)}
+.afterglow .finale .link-pill:hover{background:#6830b3}
+.finale canvas{position:absolute;bottom:0;left:0;width:100%;height:clamp(225px,34vw,700px);z-index:0;mask-image:linear-gradient(transparent,#000 15%,#000 90%,transparent)}
+.front footer{background:#fff}
+
+.afterglow .finale canvas{display:block;opacity:0;pointer-events:none;transition:opacity .55s}
+.afterglow .finale canvas.inked{opacity:1}
+.afterglow :is(.paths,.finale):before{position:absolute;content:"";pointer-events:none;z-index:-1;mask-image:linear-gradient(transparent,#000 22%,#000 76%,transparent)}
+.afterglow :is(.paths,.finale) h2{letter-spacing:-.072em;font-weight:575;line-height:.99;margin:clamp(22px,2.1vw,42px) 0}
+.afterglow .finale p:not(.kicker){font-size:clamp(1rem,1.4vw,1.5rem)}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .front .afterglow{--breath:clamp(56px,11vw,84px)}
+ .afterglow .paths .wrap{display:block}
+ .afterglow .paths h2{max-width:14ch;margin-inline:auto}
+ .afterglow .paths .directory{justify-content:center;margin:23px 0 28px}
+ .afterglow .paths .wrap>div:first-child{text-align:center}
+ .afterglow .paths .kicker{justify-content:center}
+ .afterglow .link-pill{min-height:45px;gap:13px;padding:14px 18px}
+ .afterglow .finale .wrap{padding-bottom:max(145px,23vw)}
+ .finale canvas{height:clamp(230px,45vw,345px);width:130%;left:-15%}
+}

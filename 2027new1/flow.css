@@ -1,0 +1,21 @@
+.storefront{background:radial-gradient(ellipse 39% 54% at 66% 44%,#d7f1ff9c,transparent),radial-gradient(ellipse 31% 48% at 81% 55%,#ffdcefbd,transparent)}
+.stream-study{position:relative;width:115%;margin:0 0 0 -8%;aspect-ratio:21/17;touch-action:pan-y pinch-zoom;user-select:none}
+.stream-study :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;display:block}
+.stream-study.flowing img{opacity:0}
+.stream-study button{position:absolute;bottom:1%;right:8%;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffffad;color:var(--ink);border:1px solid #18112626;cursor:pointer}
+.stream-study button:hover{color:var(--hover);background:#fff}
+.stream-study:not(.parked) .play-flow,.stream-study.parked .stop-flow{display:none}
+.chapter .stream-study{width:106%;margin:0;justify-self:center;isolation:isolate}
+.chapter .stream-study:before{content:'';position:absolute;z-index:-1;inset:-12% -3%;background:radial-gradient(ellipse 45% 43% at 40% 47%,#b8eaff9c,transparent),radial-gradient(ellipse 39% 40% at 61% 56%,#ffd6f0a1,transparent)}
+.chapter .stream-study button{right:5%;bottom:0}
+.stream-study button:focus-visible{outline:3px solid #6024ee;outline-offset:3px}
+@media(max-width:800px){
+ .chapter .stream-study{align-self:center;width:min(102%,510px);margin-block:-2% 0}
+}
+.inside main .shop-intro h1{font-size:min(8.05vw,9.65rem);letter-spacing:-.079em;line-height:.94}
+@media(max-width:760px){
+ .inside main .shop-intro h1{font-size:clamp(48px,15.65vw,5.8rem)}
+ .stream-study{margin:-2% 0 0;width:min(109%,540px);justify-self:center}
+ .stream-study button{right:5%}
+ .storefront{background:radial-gradient(ellipse 56% 31% at 26% 73%,#c3e6ffad,transparent),radial-gradient(ellipse 60% 29% at 74% 77%,#ffd6f2cc,transparent)}
+}

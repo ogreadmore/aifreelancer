@@ -4,7 +4,7 @@ const view=document.querySelector('#air'), canvas=document.querySelector('#plume
 // A canvas that acquired WebGL cannot also provide a 2D context. On
 // context loss move the software renderer to a fresh canvas in the same slot.
 let fallbackActive=false, release=()=>{};
-function fallback(error){
+function fallback(error,restoreGL){
  if(fallbackActive)return;
  fallbackActive=true;
  release();
@@ -15,7 +15,17 @@ function fallback(error){
  replacement.removeAttribute('data-points');
  replacement.removeAttribute('data-position');
  canvas.replaceWith(replacement);
- window.drawFlightOnCPU(replacement,view);
+ const stopCPU=window.drawFlightOnCPU(replacement,view);
+ if(restoreGL)canvas.addEventListener('webglcontextrestored',()=>{
+   // The context is usable again, but every buffer and shader was lost.
+   // Stop the temporary renderer before handing the scene back to WebGL.
+   stopCPU?.();
+   canvas.classList.remove('painted');
+   replacement.replaceWith(canvas);
+   fallbackActive=false;
+   clouds.reset();
+   try{start(restoreGL)}catch(err){fallback(err)}
+ },{once:true});
 }
 const clouds=window.clouds;
 
@@ -180,7 +190,9 @@ gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enabl
 const uniform=name=>gl.getUniformLocation(program,name);
 const U=Object.fromEntries(['aspect','ratio','time','phase','scene','trail','hover','look','swirl','arrival'].map(n=>[n,uniform(n)]));
 const skeleton=uniform('joint[0]');
-const brush=window.createFlightBrush(canvas);
+const lifetime=new AbortController();
+const events={signal:lifetime.signal};
+const brush=window.createFlightBrush(canvas,events);
 const trail=gl.createTexture();
 gl.activeTexture(gl.TEXTURE0);
 gl.bindTexture(gl.TEXTURE_2D,trail);
@@ -224,13 +236,21 @@ function choose(i,opening){
  gl.bindBuffer(gl.ARRAY_BUFFER,data[opening?i:i+1]);attr('end',4,0);attr('colorB',4,16);
  gl.uniform1i(U.phase,i);current=i;paired=!opening;
 }
-// The buffers are uniformly shuffled. A slower device can draw a sample
-// while keeping every feather and the entire silhouette visible.
+// Subsample only while the visitor is moving the sculpture. A slow frame
+// must never change the resting artwork or the canvas's pixel density.
 let detail=1,slowFrames=0,stableFrames=0;
+function resetQuality(){detail=1;slowFrames=stableFrames=0}
+function motionDetail(dt){
+ if(dt>.042){slowFrames++;stableFrames=0}
+ else {slowFrames=Math.max(0,slowFrames-1);stableFrames+=dt<.022?1:0}
+ if(slowFrames>12 && detail>.30){detail=Math.max(.30,detail*.64);slowFrames=0}
+ if(stableFrames>180 && detail<1){detail=Math.min(1,detail*1.15);stableFrames=0}
+ return detail
+}
 let width=0,height=0,scale=1,time=.055,last=0,progress=clouds.goal,aim=clouds.goal,x=0,y=0,sx=0,sy=0,job=0,live=true,spin=0,drag=0,down=null;
 function fit(){
  width=canvas.clientWidth;height=canvas.clientHeight;if(!width||!height)return;
- const d=Math.min(detail<.6?1.14:clouds.compact?1.7:2,Math.max(1.34,window.devicePixelRatio||1),Math.sqrt(3600000/(width*height)));
+ const d=Math.min(clouds.compact?1.7:2,Math.max(1.34,window.devicePixelRatio||1),Math.sqrt(3600000/(width*height)));
  if(canvas.width!==Math.round(width*d))canvas.width=Math.round(width*d);if(canvas.height!==Math.round(height*d))canvas.height=Math.round(height*d);
  gl.viewport(0,0,canvas.width,canvas.height);
  scale=Math.min(width/1095,height/987);
@@ -239,8 +259,8 @@ function fit(){
 }
 function request(){if(!job&&live&&!document.hidden&&!fallbackActive)job=requestAnimationFrame(frame)}
 function frame(now){
- if(fallbackActive)return;
- try{paint(now)}catch(error){fallback(error)}
+ if(fallbackActive||gl.isContextLost())return;
+ try{paint(now)}catch(error){if(!gl.isContextLost())fallback(error)}
 }
 function paint(now){
  job=0;
@@ -255,19 +275,8 @@ function paint(now){
  const intro=window.arrival.tick(elapsed,aim);
  if(canvas.dataset.camera!==intro.toFixed(2))canvas.dataset.camera=intro.toFixed(2);
  time+=dt;
- if(dt>0){
-   if(dt>.042){slowFrames++;stableFrames=0}
-   else {slowFrames=Math.max(0,slowFrames-1);stableFrames+=dt<.022?1:0}
-   if(slowFrames>12 && detail>.30){
-     detail=Math.max(.30,detail*.64);slowFrames=0;
-     if(canvas.width>width*1.18){
-       canvas.width=Math.round(width*1.14);
-       canvas.height=Math.round(height*1.14);
-       gl.viewport(0,0,canvas.width,canvas.height)
-     }
-   }
-   if(stableFrames>180 && detail<1){detail=Math.min(1,detail*1.15);stableFrames=0}
- }
+ // Exclude long scheduler gaps (hidden windows, sleep, debugger pauses).
+ if(elapsed>.25){resetQuality();brush.reset()}
  const ease=1-Math.exp(-dt*10);
  if(window.arrival.active){spin=drag=sx=sy=x=y=0}
  const before=progress;
@@ -298,12 +307,14 @@ function paint(now){
  gl.uniform2f(U.look,x,y);gl.uniform1f(U.swirl,spin);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const close=idx===0&&intro<1.36&&progress===0;
- const sharp=progress===0&&!hovering;
- const density=close?1:sharp?Math.max(clouds.compact?.55:.64,detail):detail;
+ const settled=single&&progress===aim&&!hovering&&down===null&&Math.abs(spin)<.001;
+ if(settled)resetQuality();
+ const density=close||settled||!dt||elapsed>.25?1:motionDetail(dt);
  gl.uniform1f(U.ratio,scale*(canvas.width/width)*1.08*(clouds.compact&&!close?1.16:1)*(idx===0?Math.pow(window.flightModels.pose.zoom,.78):1)*Math.pow(density,-.39));
- if(close)gl.drawElements(gl.POINTS,closeCount,gl.UNSIGNED_INT,0);
- else gl.drawArrays(gl.POINTS,0,Math.round(count*density));
- if(!canvas.dataset.points)canvas.dataset.points=count;
+ const drawn=close?closeCount:Math.round(count*density);
+ if(close)gl.drawElements(gl.POINTS,drawn,gl.UNSIGNED_INT,0);
+ else gl.drawArrays(gl.POINTS,0,drawn);
+ if(canvas.dataset.points!==String(drawn))canvas.dataset.points=drawn;
  if(canvas.dataset.position!==progress.toFixed(2))canvas.dataset.position=progress.toFixed(2);
  canvas.classList.add('painted');
  request();
@@ -319,23 +330,24 @@ canvas.addEventListener('pointermove',e=>{
  const px=(e.clientX-r.left-r.width*.5)/scale,py=(e.clientY-r.top-r.height*.5)/scale;
  sx=px*.0013;sy=py*.0013;
  if(down!==null)drag=(e.clientX-down)*.008
-});
-canvas.addEventListener('pointerdown',e=>{if(window.flying){down=e.clientX;canvas.setPointerCapture(e.pointerId)}});
-for(const key of ['pointercancel','pointerup','lostpointercapture'])canvas.addEventListener(key,()=>{down=null});
-canvas.addEventListener('pointerleave',()=>{sx=sy=0});
-const sizing=new ResizeObserver(fit), visibility=new IntersectionObserver(([e])=>{live=e.isIntersecting;last=0;if(!live){brush.reset();progress=aim}request()});
+},events);
+canvas.addEventListener('pointerdown',e=>{if(window.flying){down=e.clientX;canvas.setPointerCapture(e.pointerId)}},events);
+for(const key of ['pointercancel','pointerup','lostpointercapture'])canvas.addEventListener(key,()=>{down=null},events);
+canvas.addEventListener('pointerleave',()=>{sx=sy=0},events);
+const sizing=new ResizeObserver(fit), visibility=new IntersectionObserver(([e])=>{live=e.isIntersecting;last=0;resetQuality();if(!live){brush.reset();progress=aim}request()});
 function resume(){
- if(document.hidden){down=null;sx=sy=0;brush.reset();cancelAnimationFrame(job);job=0;return}
- last=0;request()
+ last=0;resetQuality();
+ if(document.hidden){down=null;sx=sy=spin=drag=0;brush.reset();cancelAnimationFrame(job);job=0;return}
+ fit()
 }
 release=()=>{
- live=false;cancelAnimationFrame(job);
+ live=false;cancelAnimationFrame(job);lifetime.abort();
  visibility.disconnect();sizing.disconnect();
  document.removeEventListener('visibilitychange',resume);
 };
 sizing.observe(canvas);visibility.observe(view);
 document.addEventListener('visibilitychange',resume);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()},{once:true});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(null,gl)},events);
 let landing=false;
 window.repaintFlight=request;
 window.settleFlight=v=>{landing=true;aim=v;clouds.target(v);request()};

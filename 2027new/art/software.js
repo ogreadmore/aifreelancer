@@ -142,14 +142,21 @@ window.drawFlightOnCPU = function(canvas,view){
  });
  for(const key of ['pointercancel','pointerup','lostpointercapture'])canvas.addEventListener(key,()=>{down=null});
  canvas.addEventListener('pointerleave',()=>look=0);
- new ResizeObserver(fit).observe(canvas);
- new IntersectionObserver(([e])=>{live=e.isIntersecting;if(!live)brush.reset();queue()}).observe(view);
- document.addEventListener('visibilitychange',()=>{
+ const sizing=new ResizeObserver(fit);
+ const visibility=new IntersectionObserver(([e])=>{live=e.isIntersecting;if(!live)brush.reset();queue()});
+ sizing.observe(canvas);visibility.observe(view);
+ function resume(){
    if(document.hidden){down=null;look=0;brush.reset();cancelAnimationFrame(job);job=0;return}
    previous=0;queue()
- });
+ }
+ document.addEventListener('visibilitychange',resume);
  window.repaintFlight=queue;
  window.flyTo=window.settleFlight=v=>{goal=v;window.clouds.target(v);queue()};
  fit();window.syncFlight?.()
+ return ()=>{
+   live=false;cancelAnimationFrame(job);
+   sizing.disconnect();visibility.disconnect();
+   document.removeEventListener('visibilitychange',resume)
+ }
 };
 

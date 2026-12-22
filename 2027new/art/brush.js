@@ -1,7 +1,7 @@
 /* A small displacement field keeps the pointer's wake between frames.
    Positions and distances are in the same projection as the sculptures.
    Every particle has its own trajectory, independent of the cursor angle. */
-window.createFlightBrush=function(canvas){
+window.createFlightBrush=function(canvas,events){
  const N=192,extent=1440,units=N/extent;
  const field=new Uint8Array(N*N);
  let inside=false,lastX=null,lastY=null,remaining=0,x=0,y=0,energy=0,idle=0,pressed=false;
@@ -18,9 +18,9 @@ window.createFlightBrush=function(canvas){
    inside=true
  }
  function leave(){inside=false;lastX=lastY=null;energy=0}
- for(const key of ['pointerenter','pointermove','pointerdown'])canvas.addEventListener(key,move);
- for(const key of ['pointercancel','pointerleave'])canvas.addEventListener(key,leave);
- for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{pressed=false});
+ for(const key of ['pointerenter','pointermove','pointerdown'])canvas.addEventListener(key,move,events);
+ for(const key of ['pointercancel','pointerleave'])canvas.addEventListener(key,leave,events);
+ for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{pressed=false},events);
  function reset(){leave();field.fill(0);remaining=energy=0}
  function update(dt){
    if(!window.flying){reset();return false}

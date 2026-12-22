@@ -13,12 +13,12 @@
  'shopify':'sell online ecommerce storefront shopping cart orders retail',
  'conversion':'shopping cart checkout abandoned dropoff improve sales',
  'workflow-automation':'data entry automate busywork manual typing copy paste spreadsheet',
- 'lead-generation':'leads followup follow up quotes prospects sales estimates crm missed losing sent unanswered bids proposals chasing leads reply replies no response tracker reminders google sheets',
+ 'lead-generation':'leads followup follow up quotes prospects sales estimates crm missed losing sent unanswered bids proposals chasing leads reply replies no response reminders',
  'seo-local-search':'maps local search traffic ranking find customers google business listing',
  'paid-ads-creative':'ad facebook instagram meta google',
  'it-support':'information technology laptop wifi email login accounts computer printer tech support',
  'hardware':'hardware inference gpu workstation build desktop','courses':'course training learn critical thinking',
- 'local-ai-setup-support':'run model local llama llm','gateway':'agent approval safe action demo',
+ 'local-ai-setup-support':'run model local llama llm',
  'ai-security-assessments':'cybersecurity security review permissions risk privacy audit'
  }
  const groups=Array.from(document.querySelectorAll('.directory-row'),section=>{

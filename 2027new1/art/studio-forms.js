@@ -251,16 +251,6 @@ function buildForm(key,lite=false){
    part=3;ring([-.12,.13,.15],.57,.081,0)
    tick(-.12,.11,.19,.74,2)
    line([.29,-.28,.14],[.95,-.93,.14],.115,3);break
- case 'gateway-setup':
-   theme(4,[.25,-.54,-.06],.32,1)
-   for(let i=-1;i<=1;i++){
-     const y=i*.61;part=i
-     for(const s of [-1,1]){
-       ring([.51*s,y,0],.24,.047,i?4:3,origin,s<0?PI/2:-PI/2,PI)
-       line([-.51,y+.24*s,0],[.51,y+.24*s,0],.047,i?4:3)
-     }
-     coin([i?.51:-.51,y,.1],.197,.18,i?0:2)
-   }break
  case 'local-ai-setup-support':
    theme(4,[.34,.5,.05],.22,2)
    box([0,.12,-.38],1.87,1.28,.12,1,.075)
@@ -378,15 +368,6 @@ function buildForm(key,lite=false){
    }break
  case 'courses':
    theme(0,[.44,-.214,.06],.23,1);pageFan(12);break
- case 'gateway':
-   theme(0,[.156,-.627,-.082],.25,1)
-   for(let i=0;i<5;i++){
-     part=i
-     const z=-.77+.36*i
-     ring([0,.133,z],.668,.066,markColors[i],origin,0,PI)
-     for(const s of [-1,1])line([s*.668,.131,z],[s*.668,-.72,z],.066,markColors[i])
-   }
-   part=6;box([0,-.21,.749],.51,.51,.51,0,.054,[.32,-.37,.257]);break
  case 'security':
    theme(0,[.19,-.362,.05],.36,2)
    ring([0,.428,0],.43,.105,0,origin,0,PI)
@@ -399,10 +380,6 @@ function buildForm(key,lite=false){
    for(let j=-2;j<=2;j++)ring([0,-.28+.251*j,0],sqrt(.687**2-(.251*j)**2),.023,0,[PI/2,0,0])
    line([0,.353,0],[0,.726,0],.036,6)
    for(const s of [-1,1])thread(t=>[s*t*.69,.547+t*(s===1?.413:.246)+.064*sin(t*PI),0],t=>.152*sin(t*PI),s===1?6:3,.62);break
- case 'quickbooks-kit':
-   theme(0,[.298,-.424,-.12],.22,1)
-   for(let j=-1;j<=1;j++){part=j;paper([.079*j,.157-.088*j,.325*j],1.285,1.342,[2,1,0][j+1],4)}
-   part=2;box([0,-.496,0],1.615,.78,1.094,1,.07);tick(0,-.481,.602,.732,6);break
  case 'time':
    theme(7,[.204,-.517,.074],.25,1)
    coin([0,-.082,0],.786,.302,1);ring([0,-.082,.176],.741,.06,0)
@@ -414,21 +391,6 @@ function buildForm(key,lite=false){
    for(let i=0;i<4;i++){part=i;box([-.834+i*.506,-.613+i*.276,0],.472,.252,.916,markColors[i])}
    line([.669,.31,0],[.669,1.113,0],.033,1)
    box([.926,.946,0],.515,.331,.058,2);break
- case 'journal':
-   theme(7,[.17,-.36,-.166],.29,2)
-   box([0,.289,0],.664,1.16,.687,1,.33)
-   for(let i=-2;i<=2;i++)ring([0,.309+i*.152,0],.335,.035,markColors[i+2],[PI/2,0,0])
-   part=1;ring([0,.049,0],.511,.057,0,origin,PI,PI)
-   line([0,-.447,0],[0,-.824,0],.063,4);coin([0,-.849,0],.368,.106,3,[PI/2,0,0]);break
- case 'meanwhile':
-   theme(7,[.221,-.41,.065],.25,1)
-   box([0,-.283,0],1.702,1.011,.225,4)
-   part=1
-   for(let j=0;j<2;j++)for(let i=0;i<8;i++){
-     const a=j*.334
-     box([-.75+.215*i*cos(a),.328+.277*j+.215*i*sin(a),0],.215,.209,.256,i%2?1:2,.022,[0,0,a])
-   }
-   route([[-.172,-.546,.153],[.251,-.287,.153],[-.172,-.044,.153],[-.172,-.546,.153]],.049,5);break
  case 'guide':
    theme(7,[.293,-.415,-.052],.31,3)
    for(let i=0;i<3;i++){part=i;ring([0,0,.152*i-.16],.831,.065,markColors[i])}

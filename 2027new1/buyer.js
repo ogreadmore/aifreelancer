@@ -23,7 +23,7 @@
  const clearDraft=()=>{generated=entry='';review.hidden=true;syncRequest()}
  form.addEventListener('reset',clearDraft)
  field.addEventListener('input',()=>{if(!field.value.trim())clearDraft()})
- const entryPoints={'[data-estimate]':'Time estimate','[data-use]':'Exercise','.score-link':'Quiz results','.no-match a,.find-submit[href="#inquiry"]':'Service search','header a[href="#inquiry"]':'Header'}
+ const entryPoints={'[data-estimate]':'Time estimate','[data-use]':'Exercise','.no-match a,.find-submit[href="#inquiry"]':'Service search','header a[href="#inquiry"]':'Header'}
  document.addEventListener('click',event=>{
    if(entry||field.value.trim())return
    for(const [selector,which] of Object.entries(entryPoints)){

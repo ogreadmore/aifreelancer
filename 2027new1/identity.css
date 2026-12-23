@@ -1,9 +1,14 @@
-#cinema{padding:0;overflow:visible;isolation:isolate;width:min(92vw,142svh,1500px);max-width:none;aspect-ratio:16/9;max-height:none;background:#0e0c14;border-radius:clamp(6px,1.2vw,18px);box-shadow:0 17px 80px #110a2b80}
-#cinema::backdrop{background:rgba(10,8,22,.87);backdrop-filter:blur(13px)}
-#cinema video{display:block;width:100%;height:100%;border-radius:inherit}
-#cinema .backup[hidden]{display:none}
-#cinema .film-close{inset:auto 0 calc(100% + 12px) auto;min-width:40px;min-height:40px}
-@media(max-height:575px){#cinema .film-close{inset:10px 12px auto auto}}
+#cinema{padding:0;overflow:visible;isolation:isolate;width:min(93vw,calc((100svh - 90px)*16/9),1500px);max-width:none;max-height:none;background:transparent;color:white}
+#cinema::backdrop{background:rgba(10,8,22,.89);backdrop-filter:blur(13px)}
+#cinema .film-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+#cinema .film-youtube{display:inline-flex;align-items:center;gap:.55em;min-height:44px;padding-inline:4px;font-weight:550;color:white;font-size:1rem;letter-spacing:-.018em}
+#cinema .film-youtube svg{width:1em;height:1em}
+#cinema .film-youtube:hover{text-decoration:underline;text-underline-offset:4px}
+#cinema .film-close{position:static;width:44px;height:44px}
+#cinema .film-screen{width:100%;aspect-ratio:16/9;background:#100e17;border-radius:clamp(5px,1vw,16px);overflow:hidden;box-shadow:0 17px 80px #110a2b80}
+#cinema iframe{display:block;width:100%;height:100%;border:0}
+#cinema :focus-visible{outline:3px solid #9ddfff;outline-offset:3px}
+
 /* The only multicolored type is the opening line. */
 .front .afterglow{background:linear-gradient(var(--sunrise) 0%,#fbfaf7 17%,#fbfaf7 50%,#fff 97%)}
 .front #intro,.inside #about.brand-film{padding:0;position:relative;isolation:isolate}

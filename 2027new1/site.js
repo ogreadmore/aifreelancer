@@ -40,7 +40,7 @@ if(form){
  const {name:sender,message,topic}=form.elements;
  const status=form.querySelector('[role=status]');
  const send=form.querySelector('button[type=submit]');
- const caption=send.querySelector('span');
+ const caption=send.querySelector('span'),sendLabel=caption.textContent;
  for(const field of [sender,message]){
    field.addEventListener('input',()=>field.setCustomValidity(''));
  }
@@ -75,7 +75,7 @@ if(form){
      link.href='mailto:taylor@aifreelancer.co?subject='+encodeURIComponent(topic.value)+'&body='+encodeURIComponent(message.value.slice(0,1000));link.textContent='Email us';
      status.replaceChildren('We couldn’t confirm delivery. Your message is still here. ',link,' or try again.');
    }finally{
-     clearTimeout(timer);send.disabled=false;caption.textContent='Send message';
+     clearTimeout(timer);send.disabled=false;caption.textContent=sendLabel;
      fields.forEach(field=>field.readOnly=false);
      const box=send.getBoundingClientRect();
      if(box.bottom>0&&box.top<innerHeight)status.scrollIntoView({block:'nearest',behavior:'instant'})

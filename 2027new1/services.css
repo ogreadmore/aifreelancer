@@ -1,0 +1,45 @@
+/* Service examples use the same case-study palette and underlying page grid. */
+.sample-work .wrap {align-items:center}
+.sample-work .work-sheet {background:#fff;box-shadow:0 22px 55px -36px #3525583d}
+.sample-work .work-lines dt {flex:1;min-width:0}
+.sample-work .work-lines dd {max-width:41%;text-wrap:balance;line-height:1.24}
+.sample-work .work-lines small {text-wrap:pretty}
+.sample-work .sample-setup {margin-bottom:0}
+.sample-work .work-sheet p {text-wrap:pretty}
+.sample-work .work-sheet .work-foot {border-top:1px solid var(--fine-line);margin-top:.2em;padding-top:1.2em}
+.scope-proof {margin-top:2rem}
+.scope-proof a.simple {white-space:normal;text-wrap:balance;line-height:1.35}
+.scope-proof svg {flex:none}
+.search-lab>.wrap {display:block}
+.search-lab fieldset {padding:0;margin:0;border:0;min-width:0;position:relative}
+.search-lab legend,.search-lab input {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.search-lab label {display:inline-flex;align-items:center;justify-content:center;padding:0 clamp(14px,1.5vw,30px);margin:0 .45em 0 0;min-height:46px;cursor:pointer;border:1px solid #2317374d;border-radius:100px;font-size:clamp(.99rem,1.12vw,1.28rem);font-weight:570;letter-spacing:-.022em;color:var(--ink)}
+.search-lab label:hover{background:#ffffff9c}
+.search-lab input:checked+label{color:white;background:var(--ink);border-color:var(--ink)}
+.search-lab input:focus-visible+label {outline:3px solid #5722bd;outline-offset:4px}
+.search-scene {display:none;grid-template-columns:minmax(0,.89fr) minmax(0,1.11fr);align-items:center;gap:clamp(36px,6.3vw,125px);margin-top:clamp(26px,2.5vw,52px)}
+#trade0:checked~.search-scene:nth-last-child(3),#trade1:checked~.search-scene:nth-last-child(2),#trade2:checked~.search-scene:last-child {display:grid}
+.query-sheet .phrase{display:flex;align-items:center;gap:.65em;border-radius:50px;background:#f3f2f6;font-size:clamp(1rem,1.3vw,1.4rem);line-height:1.3;padding:.75em 1em;font-weight:510;letter-spacing:-.025em}
+.phrase svg {flex:none;width:1.13em;height:1.13em}
+.query-sheet p.smallcap,.query-sheet .track span{font-size:clamp(.73rem,.87vw,.94rem);font-weight:660;text-transform:uppercase;letter-spacing:.08em;color:#5b5666;margin:2em 0 .5em}
+.query-sheet p.old-page {margin:0;font-weight:510;font-size:clamp(1rem,1.4vw,1.6rem)}
+.query-sheet h3 {color:#5d29b8;text-wrap:balance}
+.query-sheet p.rewrite {margin-top:.5em}
+.query-sheet .track {padding-top:1.2em;margin-top:1.4em;border-top:1px solid var(--fine-line)}
+.query-sheet .track span,.query-sheet .track strong {display:block;margin-top:0}
+.query-sheet .track strong {font-size:clamp(1rem,1.21vw,1.4rem);font-weight:580;letter-spacing:-.02em;line-height:1.4}
+@media(max-width:930px){
+ .search-scene{grid-template-columns:minmax(0,1fr);gap:22px}
+ .search-lab label{margin:0 .35rem 0 0;padding-inline:.92em}
+ .search-lab .sample-setup{max-width:54ch}
+}
+@media(max-width:520px){
+ .search-lab label{font-size:clamp(.84rem,3.6vw,1rem);padding-inline:.79em;min-height:44px;margin-right:.29rem}
+ .search-lab label:last-of-type{margin-right:0}
+ .sample-work .work-lines>div {align-items:baseline;flex-wrap:wrap}
+ .sample-work .work-lines dd {max-width:43%;overflow-wrap:anywhere}
+ .sample-work .work-lines dt{overflow-wrap:anywhere}
+ .query-sheet .phrase{font-size:.95rem;padding:.82em 1em}
+ .query-sheet p.smallcap {margin-top:1.6em}
+}
+@media(max-width:354px){.search-lab label{font-size:.8rem;letter-spacing:-.036em;padding-inline:.62em}}

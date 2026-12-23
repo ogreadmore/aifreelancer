@@ -70,7 +70,7 @@
  // Each plate is a model render; CSS projects its normal into screen space.
  const button=slot.closest('button'),dialog=document.getElementById('cinema');
  const fine=matchMedia('(any-hover:hover) and (any-pointer:fine)');
- const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+
  const asset=new URL('plates.webp',document.currentScript.src);
  let frame=0,last=0,scale=1,hot=false,inside=false,enabled=false,loaded=false;
  let cursorX=360,cursorY=260,lightX=360,lightY=260,spread=0;
@@ -156,7 +156,7 @@
  }
  function leave(){if(hot){hot=false;wake()}}
  function sync(){
-   const still=document.documentElement.classList.contains('no-motion')||(reduced.matches&&window.flying!==true);
+   const still=document.documentElement.classList.contains('no-motion')||!window.aifMotion.read();
    slot.classList.toggle('static',still);
    enabled=inside&&!document.hidden&&!dialog?.open&&!still;
    if(!enabled){
@@ -168,7 +168,7 @@
  for(const key of ['pointerleave','pointercancel','click'])button.addEventListener(key,leave);
  addEventListener('blur',leave);
  document.addEventListener('visibilitychange',sync);
- reduced.addEventListener('change',sync);
+ window.aifMotion.subscribe(sync);
  const changes=new MutationObserver(sync);
  changes.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  if(dialog)changes.observe(dialog,{attributes:true,attributeFilter:['open']});

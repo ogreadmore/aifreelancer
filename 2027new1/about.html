@@ -25,7 +25,49 @@
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="quickbooks.css"><link rel="stylesheet" href="edition.css">
 <script defer src="site.js"></script>
 
-<link rel="stylesheet" href="inner.css"><link rel="stylesheet" href="identity.css?v=GUoycAWKd5Q"><script defer src="film.js?v=GUoycAWKd5Q"></script><script defer src="art/signature.js"></script>
+<link rel="stylesheet" href="inner.css"><link rel="stylesheet" href="identity.css?v=GUoycAWKd5Q"><script defer src="film.js?v=GUoycAWKd5Q"></script><script>// Resolve before the homepage picks its first image. Remember only deliberate choices.
+window.aifMotion=(()=>{
+ const media=matchMedia('(prefers-reduced-motion: reduce)')
+ const param=new URLSearchParams(location.search).get('motion')
+ const preview=location.pathname.split('/').length>2
+ const key=preview?'aif.preview.motion':'aif.motion'
+ const local=location.protocol==='file:'
+ const listeners=new Set()
+ let manual=null
+ function read(){
+   if(manual!==null)return manual
+   if(param==='on'||param==='off')return param==='on'
+   if(local)return true
+   try{
+     if(preview&&sessionStorage.getItem(key)==='demo')return true
+     const saved=localStorage.getItem(key)
+     if(media.matches&&saved==='reduce:on')return true
+     if(!media.matches&&saved==='normal:off')return false
+   }catch{}
+   return !media.matches
+ }
+ // A review link can opt this tab into the demo without changing device settings.
+ if(preview&&param==='on')try{sessionStorage.setItem(key,'demo')}catch{}
+ function notify(){for(const fn of listeners)fn(read())}
+ function select(on){
+   manual=on
+   try{
+     if(preview)sessionStorage.removeItem(key)
+     if(on===!media.matches)localStorage.removeItem(key)
+     else localStorage.setItem(key,on?'reduce:on':'normal:off')
+   }catch{}
+   notify()
+ }
+ media.addEventListener('change',()=>{
+   manual=null
+   try{localStorage.removeItem(key);if(preview)sessionStorage.removeItem(key)}catch{}
+   notify()
+ })
+ addEventListener('storage',e=>{if(e.key===key||e.key===null){manual=null;notify()}})
+ addEventListener('pageshow',e=>{if(e.persisted){manual=null;notify()}})
+ return {read,select,subscribe:fn=>listeners.add(fn)}
+})();
+</script><script defer src="art/signature.js?v=motion2"></script>
 <link rel="stylesheet" href="connect.css"><link rel="stylesheet" href="chapters.css"><link rel="stylesheet" href="lumi-logo.css">
 <link rel="stylesheet" href="release.css"><script defer src="buyer.js?v=catalog"></script><link rel="stylesheet" href="catalog.css"><link rel="stylesheet" href="illustrated.css"></head>
 <body class="inside" data-view="about"><svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -78,7 +120,7 @@
    </address>
   </div>
   <form id="project" action="https://formspree.io/f/mldlebob" method="post" aria-labelledby="inquiry-title" aria-describedby="delivery">
-   <input type="hidden" name="source" value="Website preview 2027new1"><input type="hidden" name="topic" value="About AI Freelancer">
+   <input type="hidden" name="source" value="Website preview 2027new1"><input type="hidden" name="subject" value="New Lead from AI-Freelancer.co"><input type="hidden" name="topic" value="About AI Freelancer">
    <input type="hidden" name="page" value="about.html">
    <div class="reach-pair">
     <label for="your-name">Name<input id="your-name" name="name" autocomplete="name" required maxlength="120"></label>

@@ -1,6 +1,12 @@
 // The geometry factory is shared by both renderers. Local file previews use
 // the same worker code without a cross-origin import from file://.
 function runCloudWorker() {
+  if(typeof OffscreenCanvas==='function'){
+    try{
+      const probe=new OffscreenCanvas(1,1).getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
+      probe?.getExtension('WEBGL_lose_context')?.loseContext();
+    }catch{}
+  }
   self.onmessage = ({data:{index, compact}}) => {
     const target=compact?237000:351000;
     const values=self.flightModels[['figure','world','hour','bloom'][index]](compact);
@@ -33,7 +39,7 @@ if(typeof document==='undefined'){
             'installSculptures();installForms();',runCloudWorker.toString(),'runCloudWorker();'].join('\n');
           const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
           worker=new Worker(url);URL.revokeObjectURL(url);
-        }else worker=new Worker('art/clouds.js');
+        }else worker=new Worker('art/clouds.js?v=worker2');
         worker.onerror=fail;
         worker.onmessage=({data:{index,cloud}})=>{
           done.add(index);cache[index]=cloud;busy=-1;

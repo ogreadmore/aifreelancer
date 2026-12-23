@@ -21,7 +21,49 @@
 <link rel="icon" href="art/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="art/favicon.svg" type="image/svg+xml" sizes="16x16">
 <link rel="apple-touch-icon" href="art/touch-icon-180.png" sizes="180x180">
-<script>// Both renderers use the same clock. Start with a brief still of the bird
+<script>// Resolve before the homepage picks its first image. Remember only deliberate choices.
+window.aifMotion=(()=>{
+ const media=matchMedia('(prefers-reduced-motion: reduce)')
+ const param=new URLSearchParams(location.search).get('motion')
+ const preview=location.pathname.split('/').length>2
+ const key=preview?'aif.preview.motion':'aif.motion'
+ const local=location.protocol==='file:'
+ const listeners=new Set()
+ let manual=null
+ function read(){
+   if(manual!==null)return manual
+   if(param==='on'||param==='off')return param==='on'
+   if(local)return true
+   try{
+     if(preview&&sessionStorage.getItem(key)==='demo')return true
+     const saved=localStorage.getItem(key)
+     if(media.matches&&saved==='reduce:on')return true
+     if(!media.matches&&saved==='normal:off')return false
+   }catch{}
+   return !media.matches
+ }
+ // A review link can opt this tab into the demo without changing device settings.
+ if(preview&&param==='on')try{sessionStorage.setItem(key,'demo')}catch{}
+ function notify(){for(const fn of listeners)fn(read())}
+ function select(on){
+   manual=on
+   try{
+     if(preview)sessionStorage.removeItem(key)
+     if(on===!media.matches)localStorage.removeItem(key)
+     else localStorage.setItem(key,on?'reduce:on':'normal:off')
+   }catch{}
+   notify()
+ }
+ media.addEventListener('change',()=>{
+   manual=null
+   try{localStorage.removeItem(key);if(preview)sessionStorage.removeItem(key)}catch{}
+   notify()
+ })
+ addEventListener('storage',e=>{if(e.key===key||e.key===null){manual=null;notify()}})
+ addEventListener('pageshow',e=>{if(e.persisted){manual=null;notify()}})
+ return {read,select,subscribe:fn=>listeners.add(fn)}
+})();
+// Both renderers use the same clock. Start with a brief still of the bird
 // so the first paint, font load and GPU setup never eat the opening shot.
 window.robotId='perch';
 window.robotLabel='Lumi, a white robot smiling at a little teal bird perched on one finger';
@@ -63,9 +105,7 @@ window.arrival=(()=>{
 // Only download the appropriate first frame. A static visit needs no bird close-up.
 window.stillURL=key=>'art/'+key+(innerWidth<=700?'-640':'-1160')+'.webp';
 window.firstStill=(()=>{
- const value=new URLSearchParams(location.search).get('motion');
- const local=location.protocol==='file:';
- window.motionChoice=value==='off'?false:value==='on'||local?true:null;
+ window.motionChoice=window.aifMotion.read();
  const off=!(window.motionChoice??!matchMedia('(prefers-reduced-motion: reduce)').matches);
  const preload=document.createElement('link');preload.rel='preload';preload.as='image';preload.fetchPriority='high';preload.href=window.stillURL(off?'perch':'arrival');document.head.append(preload);
  return ()=>{
@@ -78,10 +118,10 @@ window.firstStill=(()=>{
 </script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="quickbooks.css"><link rel="stylesheet" href="edition.css">
 <script defer src="site.js"></script>
-<script defer src="studio.js"></script><script defer src="art/sky.js"></script><script defer src="art/flight.js"></script><script defer src="art/forms.js"></script><script defer src="art/brush.js"></script><script defer src="art/clouds.js"></script><script defer src="art/software.js"></script><script defer src="art/fly.js"></script>
+<script defer src="studio.js?v=motion2"></script><script defer src="art/sky.js"></script><script defer src="art/flight.js"></script><script defer src="art/forms.js"></script><script defer src="art/brush.js"></script><script defer src="art/clouds.js?v=worker2"></script><script defer src="art/software.js"></script><script defer src="art/fly.js?v=parallel1"></script>
 <link rel="stylesheet" href="continuum.css">
 <script defer src="art/afterglow.js"></script>
-<link rel="stylesheet" href="identity.css?v=GUoycAWKd5Q"><script defer src="film.js?v=GUoycAWKd5Q"></script><script defer src="art/signature.js"></script>
+<link rel="stylesheet" href="identity.css?v=GUoycAWKd5Q"><script defer src="film.js?v=GUoycAWKd5Q"></script><script defer src="art/signature.js?v=motion2"></script>
 <link rel="stylesheet" href="connect.css"><link rel="stylesheet" href="lumi-logo.css">
 <link rel="stylesheet" href="release.css"><script defer src="buyer.js?v=catalog"></script><link rel="stylesheet" href="catalog.css"></head>
 <body class="front" data-view="index"><svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -200,7 +240,7 @@ window.firstStill=(()=>{
    </address>
   </div>
   <form id="project" action="https://formspree.io/f/mldlebob" method="post" aria-labelledby="inquiry-title" aria-describedby="delivery">
-   <input type="hidden" name="source" value="Website preview 2027new1"><input type="hidden" name="topic" value="Homepage">
+   <input type="hidden" name="source" value="Website preview 2027new1"><input type="hidden" name="subject" value="New Lead from AI-Freelancer.co"><input type="hidden" name="topic" value="Homepage">
    <input type="hidden" name="page" value="index.html">
    <div class="reach-pair">
     <label for="your-name">Name<input id="your-name" name="name" autocomplete="name" required maxlength="120"></label>

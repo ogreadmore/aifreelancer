@@ -24,7 +24,7 @@ function fallback(error,restoreGL){
    replacement.replaceWith(canvas);
    fallbackActive=false;
    clouds.reset();
-   try{start(restoreGL)}catch(err){fallback(err)}
+   start(restoreGL).catch(err=>fallback(err))
  },{once:true});
 }
 const clouds=window.clouds;
@@ -42,13 +42,13 @@ clouds.onReady(()=>{
  try{
  const gl=canvas.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true,powerPreference:'high-performance'});
  if(!gl){fallback();return}
- start(gl);
+ start(gl).catch(err=>fallback(err));
 }catch(error){
  if(fallbackActive)throw error;
  fallback(error)
 }
 };window.startFlight();});
-function start(gl){
+async function start(gl){
 const vertex=`#version 300 es
 precision highp float;
 in vec4 start,end;
@@ -182,10 +182,20 @@ in vec3 tint;in float opacity;out vec4 outColor;
 void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p);if(r>.241)discard;
 float a=opacity*(1.-smoothstep(.184,.248,r));
 outColor=vec4(tint*a,a);}`;
-function compile(src,kind){const obj=gl.createShader(kind);gl.shaderSource(obj,src);gl.compileShader(obj);if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(obj));return obj}
+function compile(src,kind){const obj=gl.createShader(kind);gl.shaderSource(obj,src);gl.compileShader(obj);return obj}
 const program=gl.createProgram();
 gl.attachShader(program,compile(vertex,gl.VERTEX_SHADER));gl.attachShader(program,compile(fragment,gl.FRAGMENT_SHADER));
-gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+const parallel=gl.getExtension('KHR_parallel_shader_compile');
+gl.linkProgram(program);
+if(parallel){
+ const limit=performance.now()+4000;
+ gl.flush();
+ while(!gl.isContextLost() && performance.now()<limit && !gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){
+   await new Promise(requestAnimationFrame);
+ }
+}
+if(gl.isContextLost())throw new Error('Graphics context lost during setup');
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 const uniform=name=>gl.getUniformLocation(program,name);
 const U=Object.fromEntries(['aspect','ratio','time','phase','scene','trail','hover','look','swirl','arrival'].map(n=>[n,uniform(n)]));

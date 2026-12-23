@@ -1,3 +1,45 @@
+// Resolve before the homepage picks its first image. Remember only deliberate choices.
+window.aifMotion=(()=>{
+ const media=matchMedia('(prefers-reduced-motion: reduce)')
+ const param=new URLSearchParams(location.search).get('motion')
+ const preview=location.pathname.split('/').length>2
+ const key=preview?'aif.preview.motion':'aif.motion'
+ const local=location.protocol==='file:'
+ const listeners=new Set()
+ let manual=null
+ function read(){
+   if(manual!==null)return manual
+   if(param==='on'||param==='off')return param==='on'
+   if(local)return true
+   try{
+     if(preview&&sessionStorage.getItem(key)==='demo')return true
+     const saved=localStorage.getItem(key)
+     if(media.matches&&saved==='reduce:on')return true
+     if(!media.matches&&saved==='normal:off')return false
+   }catch{}
+   return !media.matches
+ }
+ // A review link can opt this tab into the demo without changing device settings.
+ if(preview&&param==='on')try{sessionStorage.setItem(key,'demo')}catch{}
+ function notify(){for(const fn of listeners)fn(read())}
+ function select(on){
+   manual=on
+   try{
+     if(preview)sessionStorage.removeItem(key)
+     if(on===!media.matches)localStorage.removeItem(key)
+     else localStorage.setItem(key,on?'reduce:on':'normal:off')
+   }catch{}
+   notify()
+ }
+ media.addEventListener('change',()=>{
+   manual=null
+   try{localStorage.removeItem(key);if(preview)sessionStorage.removeItem(key)}catch{}
+   notify()
+ })
+ addEventListener('storage',e=>{if(e.key===key||e.key===null){manual=null;notify()}})
+ addEventListener('pageshow',e=>{if(e.persisted){manual=null;notify()}})
+ return {read,select,subscribe:fn=>listeners.add(fn)}
+})();
 // Both renderers use the same clock. Start with a brief still of the bird
 // so the first paint, font load and GPU setup never eat the opening shot.
 window.robotId='perch';
@@ -40,9 +82,7 @@ window.arrival=(()=>{
 // Only download the appropriate first frame. A static visit needs no bird close-up.
 window.stillURL=key=>'art/'+key+(innerWidth<=700?'-640':'-1160')+'.webp';
 window.firstStill=(()=>{
- const value=new URLSearchParams(location.search).get('motion');
- const local=location.protocol==='file:';
- window.motionChoice=value==='off'?false:value==='on'||local?true:null;
+ window.motionChoice=window.aifMotion.read();
  const off=!(window.motionChoice??!matchMedia('(prefers-reduced-motion: reduce)').matches);
  const preload=document.createElement('link');preload.rel='preload';preload.as='image';preload.fetchPriority='high';preload.href=window.stillURL(off?'perch':'arrival');document.head.append(preload);
  return ()=>{

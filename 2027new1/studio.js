@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const icon=(id='north')=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 
- const header=$('header'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ const header=$('header');
  const menu=()=>window.closeNavigation();
  function route(key){stop();menu();location.hash=key}
 // Map scroll distance to a path with a resting interval around each object.
@@ -14,16 +14,9 @@ let active=-1,span=1,redraw=0,playing=false,elapsed=0,last=0,autoframe=0;
 const marks=[0,.309,.613,.92];
 const palette=['#fbfaf7','#060d23','#180e2b','#96d3ff'];
 const labels=[window.robotLabel,'Planet with orbiting rings','Hourglass','Flower in bloom'];
-// The local review copy demonstrates the opening on launch. On the web,
- // follow the visitor's preference. An explicit URL or button choice wins.
-let choice=window.motionChoice;
 let landing;
-let enabled=choice??!reduce.matches;
-function chooseMotion(value){
- choice=value;
- enabled=value;
- motion();
-}
+let enabled=window.motionChoice;
+function chooseMotion(value){window.aifMotion.select(value)}
 effects.onclick=()=>{
  chooseMotion(!enabled);
  if(enabled&&active===0){window.arrival.play();render()}
@@ -148,12 +141,12 @@ addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 addEventListener('resize',resize);addEventListener('scroll',cue,{passive:true});
-reduce.addEventListener('change',()=>{if(choice===null){enabled=!reduce.matches;motion()}});
+window.aifMotion.subscribe(on=>{if(enabled!==on){enabled=on;motion()}});
 addEventListener('pageshow',resize);
 window.syncFlight=render;
 window.stopTour=stop;
 window.freezeArtwork=()=>{
- choice=false;enabled=false;motion();
+ enabled=false;motion();
  for(const el of [stopper,effects,$('#arrival')])el.style.setProperty('display','none','important');
 };
 span=Math.max(1,home.offsetHeight-stage.offsetHeight);motion();

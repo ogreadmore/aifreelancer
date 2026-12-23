@@ -2,7 +2,9 @@
  const finder=document.querySelector('.service-finder')
  if(!finder)return
  const input=finder.querySelector('input'),clear=finder.querySelector('button'),summary=finder.querySelector('[role=status]')
- const nav=document.querySelector('.jump'),empty=finder.querySelector('.no-match'),matches=finder.querySelector('.matches'),go=finder.querySelector('.find-submit')
+ const shelf=document.querySelector('.service-index')
+ const nav=shelf.querySelector('.jump-list'),empty=finder.querySelector('.no-match'),matches=finder.querySelector('.matches'),go=finder.querySelector('.find-submit')
+ const bar=shelf.querySelector('.match-bar'),showAll=bar.querySelector('button')
  const norm=s=>s.toLowerCase().replace(/e[‑ -]commerce/g,'ecommerce').replace(/quick\s*books|\bqbo?\b/g,'quickbooks').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim()
  const words=s=>norm(s).split(' ').filter(t=>t&&!/^(why|do|did|does|i|my|we|us|are|this|is|the|a|an|can|how|to|with|need|our|for|in|me|from|and|have|on|of|or|cant|dont|wont|get|wrong|you|help|want|some|your|please|would|like|by|out|more)$/.test(t))
  const aliases={
@@ -21,13 +23,13 @@
  'local-ai-setup-support':'run model local llama llm',
  'ai-security-assessments':'cybersecurity security review permissions risk privacy audit'
  }
- const groups=Array.from(document.querySelectorAll('.directory-row'),section=>{
+ const groups=Array.from(shelf.querySelectorAll('.catalog-group'),section=>{
   const category=norm(section.querySelector('h2').textContent)
   const product=section.classList.contains('catalog-results')
   const links=Array.from(section.querySelectorAll('.directory-link'),node=>{
     const id=node.getAttribute('href').split('.')[0]
-    const title=norm(node.querySelector('span')?.firstChild?.textContent||node.textContent)
-    const all=norm([title,category,node.textContent,node.dataset.terms,aliases[id]].join(' ')).replace(/\bpayroll\b/g,'')
+    const title=norm(node.querySelector('strong').textContent)
+    const all=norm([title,category,node.dataset.terms,aliases[id]].join(' ')).replace(/\bpayroll\b/g,'')
     return {node,title,category,all,id}
   })
   return {section,links,product}
@@ -58,10 +60,13 @@
   matches.replaceChildren();matches.hidden=!query||!count
   if(query&&count){
    for(const {node} of results.slice(0,3)){
-    const copy=node.cloneNode(true)
-    copy.className='service-hit'
-    copy.querySelector('small')?.remove()
-    copy.removeAttribute('data-terms')
+    const copy=document.createElement('a')
+    copy.href=node.getAttribute('href')
+    copy.className='service-hit hit-art'
+    const image=new Image(147,119)
+    image.alt=''
+    image.src=node.dataset.thumb
+    copy.append(image,node.querySelector('strong').textContent,node.querySelector('svg').cloneNode(true))
     matches.appendChild(copy)
    }
    if(count>3){
@@ -73,8 +78,16 @@
   go.setAttribute('aria-label',!count?'Ask about this project':query?'View matching services':'Browse all services')
   finder.parentElement.querySelector('.actions').hidden=!!query
   summary.textContent=query?(count===1?'1 result':count+' results'):''
+  shelf.classList.toggle('filtered',!!query)
+  bar.hidden=!query||!count
+  bar.querySelector('span').textContent=summary.textContent
  }
  const reset=()=>{input.value='';update()}
+ showAll.addEventListener('click',()=>{
+  reset()
+  nav.querySelector('a').focus({preventScroll:true})
+  shelf.scrollIntoView({block:'start',behavior:'instant'})
+ })
  clear.addEventListener('click',()=>{reset();input.focus()})
  input.addEventListener('input',update)
  finder.addEventListener('click',e=>{

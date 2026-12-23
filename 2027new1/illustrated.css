@@ -1,0 +1,102 @@
+/* All catalogs share the existing Product aisle styles and typography. */
+.shelf-top,.match-bar {display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:clamp(20px,3vw,56px)}
+.catalog-group .shelf-top h2 {margin-bottom:0}
+.shelf-top h2 a:hover,.shelf-back:hover,.next-choice:is(:hover,:focus-visible),.match-bar button:hover {color:var(--hover)}
+.shelf-top h2 svg {display:inline-block;width:.48em;height:.48em;vertical-align:super;margin-left:.35em;transition:transform .2s}
+.shelf-top h2 a:hover svg {transform:translate(3px,-3px)}
+.shelf-top>.simple,.shelf-back {flex:none}
+.shelf-back {display:inline-flex;align-items:center;gap:.54em;font-size:clamp(.97rem,1.15vw,1.3rem);letter-spacing:-.023em;font-weight:555;min-height:44px}
+.shelf-back svg {width:1em;height:1em;transform:rotate(180deg)}
+.service-index .directory-link {border-bottom:0;line-height:inherit;font-size:inherit;letter-spacing:inherit;font-weight:inherit}
+.service-index .directory-link:hover {color:inherit}
+.service-index .directory-link small,.service-prices .price-row small {display:inline;margin:0;font-size:clamp(.76rem,.91vw,1.05rem);color:#5727b6;font-weight:695;line-height:1.25;letter-spacing:.06em}
+.service-index .directory-link small,.hub-shelf .aisle small {color:#595768}
+.service-index .service-route {margin-top:0}
+.service-index .service-route p {margin:0}
+.service-index,.hub-shelf,.service-prices {padding-bottom:clamp(52px,6vw,116px)}
+.hub-shelf .qb-note {margin:18px 0 0}
+.service-index.filtered .shelf-back {display:none}
+.service-index.filtered .catalog-group {padding-top:2.5rem}
+.match-bar {border-top:1px solid var(--hair);padding-top:28px;margin-bottom:0}
+.match-bar button {background:none;cursor:pointer}
+.service-hit.hit-art {gap:.8em;justify-content:flex-start;padding:.36em 0}
+.service-hit.hit-art img {display:block;width:3.4em;height:auto;mix-blend-mode:multiply;flex:none}
+.service-hit.hit-art svg {margin-left:auto}
+.service-prices {position:relative}
+.service-prices:before,.hub-shelf:before {content:'';height:1px;background:var(--hair);position:absolute;top:0;left:var(--pad);right:var(--pad)}
+.hub-shelf {position:relative}
+.service-prices h2 {margin-top:.32em;margin-bottom:.4em}
+.service-prices>p:not(.kicker) {font-size:clamp(1.1rem,1.45vw,1.65rem);letter-spacing:-.023em;line-height:1.42;max-width:56ch;margin:0 0 clamp(26px,3.5vw,56px);color:var(--body);text-wrap:pretty}
+.service-prices .price-row {display:grid;align-items:center;gap:clamp(20px,4vw,88px);padding-block:clamp(26px,2.8vw,58px)}
+.service-prices .price-row strong {font-size:clamp(1.8rem,2.7vw,3.7rem);letter-spacing:-.052em;font-weight:590}
+.service-prices .price-row b {font-size:clamp(1.38rem,1.9vw,2.2rem);letter-spacing:-.04em;font-weight:600}
+.service-prices .price-row:hover strong {text-decoration:none}
+.service-prices .price-row:last-child {border-bottom:none}
+.next-list {position:relative;padding-block:clamp(35px,4vw,80px)}
+.next-list:before {content:'';position:absolute;inset:0 var(--pad) auto;height:1px;background:var(--hair)}
+.spot+.next-list:before {display:none}
+.next-list>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px clamp(24px,3.7vw,80px);margin-top:clamp(17px,1.6vw,38px)}
+.next-list .next-4 {grid-template-columns:repeat(4,minmax(0,1fr));column-gap:clamp(15px,2.8vw,62px)}
+.next-list .next-2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+.next-list .next-1 {grid-template-columns:minmax(0,1fr);max-width:30rem}
+.next-choice {display:flex;align-items:center;gap:clamp(.6rem,1vw,1.4rem);font-size:clamp(1.1rem,1.37vw,1.7rem);font-weight:570;letter-spacing:-.032em;line-height:1.19;min-width:0}
+.next-choice span {text-wrap:balance}
+.next-choice svg {width:.85em;height:.85em;flex:none;transition:transform .22s}
+.next-choice img {width:clamp(74px,7.1vw,145px);height:auto;flex:none;mix-blend-mode:multiply;transition:transform .28s}
+.next-4 .next-choice img {width:clamp(65px,5.6vw,118px)}
+.next-choice:is(:hover,:focus-visible) img {transform:scale(1.065)}
+.next-choice:is(:hover,:focus-visible) svg {transform:translate(3px,-3px)}
+@media(max-width:1180px){
+ .next-list .next-4 {grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 5vw}
+ .next-4 .next-choice img {width:clamp(74px,7.1vw,145px)}
+}
+@media(max-width:1040px){
+ .service-prices .price-row {gap:22px}
+ .next-list .next-3 {column-gap:18px}
+}
+@media(max-width:905px){
+ .next-list .next-3 {grid-template-columns:minmax(0,1fr);gap:0}
+ .next-3 .next-choice {padding-block:9px;gap:18px}
+ .next-3 .next-choice+.next-choice {border-top:1px solid var(--hair)}
+ .next-3 .next-choice svg {margin-left:auto}
+}
+@media(max-width:860px){
+ .service-prices .price-row {gap:14px 24px}
+ .service-index .jump-list {padding-top:26px}
+}
+@media(max-width:720px){
+ .shelf-top {align-items:flex-start}
+ .shelf-top .shelf-back {font-size:0;width:42px;height:42px;min-height:42px;border:1px solid #bebac3;border-radius:50%;justify-content:center}
+ .shelf-back svg {width:16px;height:16px}
+ .hub-shelf .shelf-top {flex-wrap:wrap;gap:15px}
+ .next-list>div[class] {grid-template-columns:minmax(0,1fr);gap:0;max-width:none}
+ .next-list .next-choice {padding-block:10px;gap:15px}
+ .next-list .next-choice+.next-choice {border-top:1px solid var(--hair)}
+ .next-list .next-choice img {width:73px}
+ .next-list .next-choice svg {margin-left:auto}
+}
+@media(max-width:590px){
+ :is(.service-prices,.hub-shelf,.service-index) .aisle img {margin-right:0}
+ .service-index .catalog-group .shelf-top h2 {font-size:clamp(1.8rem,8.35vw,2.9rem)}
+ .service-index .directory-link small,.hub-shelf .aisle small,.service-prices .price-row small {font-size:.7rem}
+ .service-prices .price-row {display:block}
+ .service-prices .price-row>span {display:inline}
+ .service-prices .price-row strong {font-size:1.7rem}
+ .service-index .jump-list {column-gap:7px}
+ .service-index .jump-list a {font-size:clamp(.84rem,3.72vw,.94rem);padding-inline:.84em}
+ .shelf-top h2 {min-width:0}
+ .shelf-top h2 a {overflow-wrap:break-word}
+ .hub-shelf .shelf-top {gap:10px}
+ .hub-shelf .shelf-top a {min-height:44px}
+ .match-bar {gap:10px}
+ .match-bar .simple {font-size:1rem}
+}
+@media(max-width:365px){
+ .service-index .jump-list a {font-size:.803rem;padding-inline:.68em}
+ .service-index .catalog-group .shelf-top h2 {font-size:clamp(1.66rem,8.65vw,2.1rem)}
+ .service-index .aisle strong,.hub-shelf .aisle strong {font-size:1.5rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .next-choice img,.next-choice svg,.shelf-top h2 svg {transition:none}
+ .next-choice:is(:hover,:focus-visible) img {transform:none}
+}
